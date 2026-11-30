@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "models:optimize": "node scripts/optimize-models.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.99.0",

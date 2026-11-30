@@ -55,7 +55,7 @@ describe('ControlsPanel', () => {
       </ToastProvider>
     )
 
-    for (const label of ['Modelo', 'Arte', 'Cores', 'Fundo']) {
+    for (const label of ['Modelo', 'Arte', 'Cores', 'Cenário']) {
       expect(html).toContain(label)
     }
 

@@ -1,30 +1,60 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import * as THREE from 'three'
 
 
 /*
-  Ambiente de estúdio (reflexos/iluminação) GERADO LOCALMENTE,
-  sem depender de nenhum arquivo .hdr baixado de CDN externa.
-  Mais rápido e continua funcionando mesmo em redes restritas.
+  ==========================================================
+  AMBIENTE DE ESTÚDIO (reflexos e luz)
+
+  Usa uma FOTO 360° real de estúdio (HDRI "Monochrome Studio 02",
+  Poly Haven, licença CC0 — public/env/estudio.hdr, 400 KB): os
+  softboxes aparecem refletidos no esmalte da caneca, como numa
+  foto de produto. Enquanto o arquivo carrega (ou se falhar), usa
+  o ambiente gerado localmente (RoomEnvironment), sem tela vazia.
+  ==========================================================
 */
+const HDR_URL = `${import.meta.env.BASE_URL}env/estudio.hdr`
+
 export function StudioEnvironment() {
   const { gl, scene } = useThree()
 
   useEffect(() => {
+    let cancelled = false
     const pmrem = new THREE.PMREMGenerator(gl)
 
-    const envTexture = pmrem.fromScene(
-      new RoomEnvironment(),
-      0.04
-    ).texture
+    const fallback = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environment = fallback
 
-    scene.environment = envTexture
+    let hdrTarget = null
+
+    new RGBELoader().load(
+      HDR_URL,
+      (hdr) => {
+        if (cancelled) {
+          hdr.dispose()
+          return
+        }
+
+        hdr.mapping = THREE.EquirectangularReflectionMapping
+        hdrTarget = pmrem.fromEquirectangular(hdr)
+        hdr.dispose()
+
+        scene.environment = hdrTarget.texture
+      },
+      undefined,
+      () => {
+        // sem o arquivo: continua com o ambiente gerado localmente
+      }
+    )
 
     return () => {
+      cancelled = true
       scene.environment = null
-      envTexture.dispose()
+      fallback.dispose()
+      hdrTarget?.dispose()
       pmrem.dispose()
     }
   }, [gl, scene])

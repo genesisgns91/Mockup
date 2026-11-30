@@ -17,12 +17,20 @@ export function getMaterialParams(materialKind, shine) {
 
   switch (materialKind) {
     case MATERIAL.CERAMIC:
+      /*
+        Cerâmica esmaltada: o corpo tem um leve "orange peel" (pouca
+        rugosidade) e por cima uma camada de verniz (clearcoat) bem
+        lisa — é ela que reflete os softboxes do estúdio. Com o
+        brilho no mínimo vira cerâmica fosca (sem verniz).
+      */
       return {
         metalness: 0,
-        roughness: 0.72 - s * 0.50,
-        clearcoat: s,
-        clearcoatRoughness: 0.65 - s * 0.50,
-        envMapIntensity: 0.25 + s * 0.75,
+        roughness: 0.62 - s * 0.42,
+        clearcoat: Math.min(1, s * 1.6),
+        clearcoatRoughness: 0.35 - s * 0.31,
+        ior: 1.5,
+        specularIntensity: 0.6 + s * 0.4,
+        envMapIntensity: 0.4 + s * 0.4,
       }
 
     case MATERIAL.PLASTIC:

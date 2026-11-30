@@ -7,6 +7,7 @@ import { ModelPane } from './controls/ModelPane.jsx'
 import { ArtPane } from './controls/ArtPane.jsx'
 import { ColorsPane } from './controls/ColorsPane.jsx'
 import { BackgroundPane } from './controls/BackgroundPane.jsx'
+import { DEFAULT_GRADIENT, DEFAULT_STAGE, DEFAULT_TABLE } from '../utils/stage.js'
 
 
 export default function ControlsPanel({
@@ -14,6 +15,8 @@ export default function ControlsPanel({
   setArtZones,
   background,
   setBackground,
+  stage,
+  setStage,
   partColors,
   setPartColors,
 
@@ -212,7 +215,7 @@ export default function ControlsPanel({
       ),
     },
     { id: 'colors', label: 'Cores', icon: 'palette', done: true },
-    { id: 'background', label: 'Fundo', icon: 'layers', done: background.type === 'image' ? Boolean(background.image) : true },
+    { id: 'background', label: 'Cenário', icon: 'layers', done: background.type === 'image' ? Boolean(background.image) : true },
   ]
 
   const modelsByGroup = getModelsByGroup()
@@ -248,7 +251,15 @@ export default function ControlsPanel({
             zoom: 1,
             offsetXFrac: 0.5,
             offsetYFrac: 0.5,
+            gradient: { ...DEFAULT_GRADIENT },
+            surface: 'none',
+            scenePhoto: null,
+            bgName: null,
+            blur: 0,
+            ...DEFAULT_TABLE,
           })
+
+          if (setStage) setStage({ ...DEFAULT_STAGE })
 
           setPartColors((prev) => {
             const next = { ...prev }
@@ -451,6 +462,8 @@ export default function ControlsPanel({
         handleBgImageUpload={handleBgImageUpload}
         onEditBackground={onEditBackground}
         setBackground={setBackground}
+        stage={stage}
+        setStage={setStage}
         tabbed={tabbed}
       />
 

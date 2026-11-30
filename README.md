@@ -11,7 +11,12 @@ O site tem **duas ferramentas** (troca no cabeçalho, ou pelo botão de folha na
 
 ### 1. Mockup 3D
 
-- Escolha do **modelo** 3D (canecas, copos, garrafas etc.), envio da **arte** em uma ou mais áreas, **cores** por parte, **fundo** (cor ou imagem).
+- Escolha do **modelo** 3D (canecas, copos, garrafas, roupas etc.) numa galeria com **busca e categorias**
+  (no painel ou em tela cheia), envio da **arte** em uma ou mais áreas, **cores** por parte.
+- **Fundo e cena:** cor, **degradê** (linear ou radial), imagem ou **cenários prontos** com e sem **mesa 3D**
+  (madeira clara/escura, mármore, concreto, mesa branca, linho — texturas geradas no navegador, sem downloads).
+- **Sombra** ajustável (sombra de contato, suavidade, sombra projetada e direção da luz) e **posição do modelo**
+  no quadro (setas, ajuste fino e "Centralizar", no botão de mover sobre a cena). Tudo sai igual na exportação.
 - **Exportação** em PNG/JPG/WebP (1×, 2× ou 3×) e vídeo 360°, nos quadros Livre, Quadrado, Retrato, Story e Paisagem.
 - Desktop com três tamanhos de visualização (teclas 1, 2 e 3): retangular, quadrado e expandido.
 - Salvamento automático no navegador, desfazer/refazer (Ctrl+Z / Ctrl+Shift+Z), arrastar ou colar (Ctrl+V) imagens sobre a cena.
@@ -57,7 +62,8 @@ instala, **roda os testes**, faz o build e publica.
 index.html                 página base (meta tags de app, manifesto)
 icon_A.*                   (opcional) logotipo do topo — na raiz ou em src/assets/
 public/                    arquivos servidos como estão
-  model*.obj               modelos 3D            thumbnails/   miniaturas do seletor
+  model*.obj               modelos 3D antigos    thumbnails/   miniaturas do seletor
+  models/*.glb             modelos 3D otimizados (comprimidos com meshopt)
   manifest.webmanifest     app instalável        sw.js         service worker (offline)
 src/
   App.jsx                  estado do projeto, envio de imagens, salvamento, histórico
@@ -67,28 +73,61 @@ src/
   dtf/                     gabarito DTF: geometry/packing/overlap (lógica pura e testada),
                            DtfEditor (folha interativa), DtfPanels, DtfStudio, useDtfState
   hooks/                   useIsMobile, useHistory (desfazer/refazer)
-  utils/                   exportLayout (encaixe de imagem), imageFiles, persistence
+  utils/                   exportLayout (encaixe de imagem), imageFiles, persistence,
+                           stage (degradê, cenários, sombra e posição — lógica pura)
   components/
     ControlsPanel.jsx      painel "Seu mockup" (abas por etapa)
       controls/            ModelPane, ArtPane, ColorsPane, BackgroundPane, Section, ArtSlots…
     Viewport.jsx           quadro da cena, carregamento, erros, arrastar-e-soltar
     MugScene.jsx           canvas 3D
-      scene/               Mug, materiais, câmera, captura (PNG/vídeo), teclado…
+      scene/               Mug, materiais, câmera, captura (PNG/vídeo), teclado,
+                           Surface (mesas 3D), ViewOffset (posição no quadro), gltfModel (.glb)
     MobileShell.jsx        layout de app (celular e modo expandido do desktop)
     StageControls.jsx      seletores de tamanho/quadro e botões de salvar
     ExportPanel.jsx        opções de exportação
 tests/                     testes (vitest + jsdom; o de exportação usa um canvas real)
+scripts/
+  optimize-models.mjs      limpa e comprime os .glb originais → public/models/
 ```
 
 ## Como adicionar um modelo 3D
 
-1. Coloque o `.obj` em `public/` e a miniatura em `public/thumbnails/<id>.png`.
-2. Cadastre em `src/config/models.js` (id, nome, grupo, arquivo, áreas de arte, partes coloridas).
+**Formato recomendado: `.glb`** (fica de 3 a 100 vezes menor que o original).
+
+1. Acrescente o arquivo original na lista `SOURCES` de `scripts/optimize-models.mjs`
+   (nome de saída, peças a remover, renomear peças com ponto no nome etc.).
+2. Instale as ferramentas (só na sua máquina, não entram no `package.json`):
+   `npm i --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer`
+   e rode `npm run models:optimize -- "<pasta com os .glb originais>"`.
+   O script remove animações/shape keys, peças duplicadas, materiais e dados não usados,
+   aplica as transformações nas malhas e comprime tudo em `public/models/`.
+3. Coloque a miniatura em `public/thumbnails/<id>.png` (360 × 360).
+4. Cadastre em `src/config/models.js` com `file: 'models/<arquivo>.glb'` (id, nome, grupo,
+   áreas de arte, partes coloridas, `fixedParts`, `liningParts` para o forro das roupas).
    Para esconder um modelo sem apagá-lo, use `hidden: true`.
-3. Rode `npm test`: ele confere se o arquivo e a miniatura existem.
+5. Rode `npm test`: ele confere se o arquivo e a miniatura existem e se **todas as peças
+   citadas no catálogo existem no .glb**.
+
+Modelos `.obj` continuam funcionando: basta colocar o arquivo em `public/` e cadastrar
+(`file: 'model-xxx.obj'`).
 
 ## Observações
 
 - As imagens enviadas ficam **somente no navegador** do usuário (IndexedDB); nada é enviado a servidores.
 - Imagens maiores que 4096 px são reduzidas automaticamente para evitar travamentos em celulares.
 - Para forçar a atualização do cache offline, aumente `VERSION` em `public/sw.js`.
+- Nos `.glb`, a UV tem o eixo V invertido e as coordenadas vêm quantizadas: isso é
+  convertido ao carregar (`src/components/scene/gltfModel.js`), então o resto do código
+  trata `.glb` e `.obj` da mesma forma.
+
+## Cenários, mesas e iluminação (recursos gratuitos, licença CC0)
+
+- `public/scenes/*.jpg` — fotos de ambientes (janela, cortinas, cozinha, jardim, sala, sofá rosé,
+  clássico): *backplates* e prévias do [Poly Haven](https://polyhaven.com) (CC0).
+- `public/textures/*.jpg` — texturas das mesas: Poly Haven (carvalho, nogueira, madeira rústica,
+  tábuas, concreto, linho, laca) e [ambientCG](https://ambientcg.com) (mármore), todas CC0.
+- `public/env/estudio.hdr` — HDRI "Monochrome Studio 02" do Poly Haven (CC0), reduzido para
+  512 px: dá os reflexos de softbox no esmalte das canecas.
+
+Para trocar ou acrescentar uma foto/mesa, edite `src/utils/stage.js` (`SCENE_PHOTOS`, `SURFACES`,
+`SCENE_PRESETS`) e coloque o arquivo e a miniatura (`-thumb.jpg`) na pasta correspondente.

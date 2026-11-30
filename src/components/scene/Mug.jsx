@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLoader, useFrame } from '@react-three/fiber'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import * as THREE from 'three'
 import { useDecalTexture } from '../../hooks/useDecalTexture.js'
 import { PRINT_MODE, getModel } from '../../config/models.js'
 import { TARGET_HEIGHT, NEEDS_NORMAL_FIX, modelUrl, baseName, isLooseSheetName } from './constants.js'
+import { isGltfFile, configureGltfLoader, getBakedGltfScene } from './gltfModel.js'
 import { getMaterialParams, getPrintMaterialParams, getPaperMaterialParams, createPaperTexture, createColorMaterial, createGlitterTexture } from './materials.js'
 
 
@@ -57,14 +59,23 @@ export function Mug({
 }) {
   const config = getModel(modelId)
 
-  const obj = useLoader(
-    OBJLoader,
-    modelUrl(config)
+  /*
+    .obj (modelos antigos, em public/) ou .glb (modelos otimizados,
+    em public/models/ — ver gltfModel.js). O .glb é convertido uma
+    única vez para o mesmo formato do .obj; daí em diante o resto
+    do componente trata os dois tipos da mesma forma.
+  */
+  const isGltf = isGltfFile(config.file)
+
+  const loaded = useLoader(
+    isGltf ? GLTFLoader : OBJLoader,
+    modelUrl(config),
+    isGltf ? configureGltfLoader : undefined
   )
 
   const group = useMemo(
-    () => obj.clone(true),
-    [obj]
+    () => (isGltf ? getBakedGltfScene(loaded) : loaded).clone(true),
+    [loaded, isGltf]
   )
 
   /*
@@ -133,6 +144,24 @@ export function Mug({
 
 
   useEffect(() => {
+    /*
+      Rotação de exibição (ex.: Caneca Deitada): o modelo é girado
+      ANTES de medir a caixa, então ele continua apoiado no chão
+      (y = 0) e centralizado. As áreas de arte são medidas na
+      malha original, por isso a arte não muda com a rotação.
+    */
+    const [rx = 0, ry = 0, rz = 0] = config.displayRotation || []
+    const spin = new THREE.Quaternion().setFromAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      config.displaySpin || 0
+    )
+    group.quaternion
+      .setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))
+      .multiply(spin)
+    group.scale.setScalar(1)
+    group.position.set(0, 0, 0)
+    group.updateMatrixWorld(true)
+
     const box =
       new THREE.Box3().setFromObject(group)
 
@@ -158,7 +187,7 @@ export function Mug({
       height: size.y * scale,
       depth: size.z * scale,
     })
-  }, [group, onFrame])
+  }, [group, onFrame, config.displayRotation, config.displaySpin])
 
 
   /*
@@ -201,6 +230,26 @@ export function Mug({
       for (const name of part.meshNames) {
         fixedMaterials.set(name, mat)
       }
+    }
+
+    /*
+      FORRO (liningParts): camada interna das roupas ("back_inside",
+      "front_inside"). Fica colada na frente/costas; desenhada dos
+      dois lados, ela "vaza" em pontinhos através da arte. Desenhada
+      só pelo lado de dentro (FrontSide — as normais apontam para
+      dentro), continua visível pela gola e some por fora.
+    */
+    const lining = new Set(config.liningParts || [])
+    const liningMaterials = new Map()
+
+    const getLiningMaterial = (key) => {
+      if (!liningMaterials.has(key)) {
+        const mat = colorMaterials.get(key).clone()
+        mat.side = THREE.FrontSide
+        liningMaterials.set(key, mat)
+      }
+
+      return liningMaterials.get(key)
     }
 
     let glitterMaterial = null
@@ -276,6 +325,34 @@ export function Mug({
 
       if (zone) {
         child.visible = true
+
+        /*
+          uvRotate (graus): gira a arte dentro da área — ex.: o fundo
+          da Caneca Deitada, para a arte ficar "em pé" na vista
+          inicial. A malha é copiada antes (o arquivo é compartilhado
+          com outros modelos, como a Caneca Larga).
+        */
+        if (zone.uvRotate && !child.userData.uvRotated) {
+          const geometry = child.geometry.clone()
+          const uv = geometry.attributes.uv
+
+          if (uv) {
+            const a = (zone.uvRotate * Math.PI) / 180
+            const cos = Math.cos(a)
+            const sin = Math.sin(a)
+
+            for (let i = 0; i < uv.count; i++) {
+              const u = uv.getX(i) - 0.5
+              const v = uv.getY(i) - 0.5
+              uv.setXY(i, u * cos - v * sin + 0.5, u * sin + v * cos + 0.5)
+            }
+
+            uv.needsUpdate = true
+          }
+
+          child.geometry = geometry
+          child.userData.uvRotated = true
+        }
 
         if (!measuredZones.has(zone.key)) {
           measuredZones.add(zone.key)
@@ -378,10 +455,12 @@ export function Mug({
         (p) => p.key !== 'body' && p.meshNames.includes(name)
       )
 
+      const colorKey = colorPart ? colorPart.key : 'body'
+
       child.visible = true
-      child.material = colorMaterials.get(
-        colorPart ? colorPart.key : 'body'
-      )
+      child.material = lining.has(name)
+        ? getLiningMaterial(colorKey)
+        : colorMaterials.get(colorKey)
     })
 
     setMeasurements((prev) => {
@@ -440,6 +519,7 @@ export function Mug({
     return () => {
       paperMaterial.dispose()
       colorMaterials.forEach((m) => m.dispose())
+      liningMaterials.forEach((m) => m.dispose())
       fixedMaterials.forEach((m) => m.dispose())
 
       if (glitterMaterial) glitterMaterial.dispose()

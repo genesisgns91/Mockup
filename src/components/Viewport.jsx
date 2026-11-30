@@ -1,6 +1,8 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { clamp01, clampZoom, getImageLayout } from '../utils/exportLayout.js'
 import { getModel } from '../config/models.js'
+import { DEFAULT_STAGE, backgroundCss, blurPixels } from '../utils/stage.js'
+import { PositionPad } from './PositionPad.jsx'
 
 /*
   A cena 3D (Three.js) é a parte mais pesada do site: é carregada
@@ -109,7 +111,10 @@ function BackgroundImageLayer({ background, containerRef }) {
     setNatural({ width: 0, height: 0 })
   }, [background.image])
 
-  if (!background.image) return null
+  // só aparece com o tipo "Foto" selecionado (antes ficava por trás do degradê)
+  if (!background.image || background.type !== 'image') return null
+
+  const blur = blurPixels(background, box.width)
 
   const layout = getImageLayout(
     natural.width,
@@ -135,10 +140,11 @@ function BackgroundImageLayer({ background, containerRef }) {
           })
         }
         style={{
-          width: `${layout.drawW}px`,
-          height: `${layout.drawH}px`,
-          transform: `translate(${layout.x}px, ${layout.y}px)`,
+          width: `${layout.drawW + blur * 6}px`,
+          height: `${layout.drawH + blur * 6}px`,
+          transform: `translate(${layout.x - blur * 3}px, ${layout.y - blur * 3}px)`,
           opacity: natural.width ? 1 : 0,
+          filter: blur > 0.3 ? `blur(${blur}px)` : undefined,
         }}
       />
     </div>
@@ -498,6 +504,8 @@ export default function Viewport({
   artZones,
   background,
   setBackground,
+  stage = DEFAULT_STAGE,
+  setStage = () => {},
   partColors,
   glassOpacity,
   mugShine,
@@ -530,6 +538,12 @@ export default function Viewport({
   const [contextLost, setContextLost] = useState(false)
   const [sceneKey, setSceneKey] = useState(0)
   const [dragging, setDragging] = useState(false)
+  const [padOpen, setPadOpen] = useState(false)
+  const moved = Boolean(stage.offsetX || stage.offsetY)
+
+  const centerModel = useCallback(() => {
+    setStage((st) => ({ ...st, offsetX: 0, offsetY: 0 }))
+  }, [setStage])
 
   const handleLoadingChange = useCallback((value) => setModelLoading(value), [])
   const handleContextLost = useCallback(() => setContextLost(true), [])
@@ -621,7 +635,7 @@ export default function Viewport({
           style={{
             position: 'absolute',
             inset: 0,
-            background: background.color,
+            background: backgroundCss(background),
             zIndex: 0,
             pointerEvents: 'none',
           }}
@@ -661,6 +675,7 @@ export default function Viewport({
             onContextRestored={handleContextRestored}
             artZones={artZones}
             background={background}
+            stage={stage}
             partColors={partColors}
             glassOpacity={glassOpacity}
             mugShine={mugShine}
@@ -743,8 +758,41 @@ export default function Viewport({
 
 
         {/* FERRAMENTAS RÁPIDAS DO QUADRO */}
+        {/* POSIÇÃO DO MODELO NO QUADRO */}
+        {padOpen && !bgEditMode && (
+          <PositionPad
+            stage={stage}
+            setStage={setStage}
+            onCenter={centerModel}
+            onClose={() => setPadOpen(false)}
+          />
+        )}
+
         {!bgEditMode && (
           <div className="viewport-tools">
+            <button
+              type="button"
+              className={`viewport-tool${padOpen ? ' active' : ''}${moved ? ' has-dot' : ''}`}
+              onClick={() => setPadOpen((v) => !v)}
+              aria-label="Mover o modelo no quadro"
+              aria-expanded={padOpen}
+              title="Mover o modelo (para os lados, cima/baixo)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
+              </svg>
+            </button>
+
             <button
               type="button"
               className="viewport-tool"

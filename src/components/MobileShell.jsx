@@ -24,7 +24,7 @@ import { ViewSizeSwitch, QuickActions } from './StageControls.jsx'
 
     • cena 3D em tela cheia, que nunca rola a página;
     • barra superior flutuante (modelo atual + atalhos);
-    • abas fixas embaixo (Modelo · Arte · Cores · Fundo · Exportar);
+    • abas fixas embaixo (Modelo · Arte · Cores · Cenário · Exportar);
     • painel deslizante (bottom sheet) com 3 alturas — fechado,
       meia tela e tela cheia — arrastável pelo dedo;
     • "visão limpa" para ver o mockup sem nenhum controle.
@@ -39,14 +39,14 @@ const TABS = [
   { id: 'model', label: 'Modelo', icon: 'cube' },
   { id: 'art', label: 'Arte', icon: 'image' },
   { id: 'colors', label: 'Cores', icon: 'palette' },
-  { id: 'background', label: 'Fundo', icon: 'layers' },
+  { id: 'background', label: 'Cenário', icon: 'layers' },
   { id: 'export', label: 'Exportar', icon: 'download' },
 ]
 
 const SHEET_TITLES = {
   art: { title: 'Sua arte', hint: 'Imagem e posição na peça' },
   colors: { title: 'Cores e acabamento', hint: 'Personalize cada parte' },
-  background: { title: 'Fundo da cena', hint: 'Cor ou imagem de ambiente' },
+  background: { title: 'Cenário', hint: 'Ambiente, mesa, luz e sombra' },
   export: { title: 'Exportar', hint: 'Imagem PNG ou vídeo 360°' },
 }
 

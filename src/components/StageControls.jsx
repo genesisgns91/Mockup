@@ -181,6 +181,7 @@ export function QuickActions({
             </>
           )}
         </svg>
+        <span className="stage-quick-label">Imagem</span>
       </button>
 
       <button
@@ -205,6 +206,7 @@ export function QuickActions({
             </>
           )}
         </svg>
+        <span className="stage-quick-label">Vídeo 360°</span>
 
         {isRecording && (
           <span className="quick-pct">

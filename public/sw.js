@@ -8,7 +8,7 @@
   Assim o app abre mesmo offline depois da primeira visita.
   Para forçar a atualização de tudo, aumente VERSION.
 */
-const VERSION = 'v1'
+const VERSION = 'v3'
 const CACHE = `mockup-3d-${VERSION}`
 
 self.addEventListener('install', () => {
@@ -96,7 +96,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (/\.(obj|png|svg|jpg|jpeg|webp|webmanifest)$/i.test(url.pathname)) {
+  if (/\.(obj|glb|hdr|png|svg|jpg|jpeg|webp|webmanifest)$/i.test(url.pathname)) {
     event.respondWith(staleWhileRevalidate(request))
   }
 })

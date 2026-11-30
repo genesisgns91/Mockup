@@ -18,7 +18,7 @@ describe('catálogo de modelos', () => {
     }
   })
 
-  it('todo modelo visível aponta para um arquivo .obj que existe em public/', () => {
+  it('todo modelo visível aponta para um arquivo 3D (.obj ou .glb) que existe em public/', () => {
     for (const model of Object.values(MODELS)) {
       if (model.hidden) continue
 
@@ -50,6 +50,43 @@ describe('catálogo de modelos', () => {
 
     expect(listed).not.toContain('mousepad')
     expect(listed).toContain(DEFAULT_MODEL_ID)
+  })
+
+  it('os modelos .glb ficam em public/models/, são leves e têm todas as peças citadas no catálogo', () => {
+    const glbModels = Object.values(MODELS).filter((m) => m.file.endsWith('.glb'))
+    expect(glbModels.length).toBeGreaterThan(0)
+
+    for (const model of glbModels) {
+      expect(model.file.startsWith('models/'), model.id).toBe(true)
+
+      const buffer = fs.readFileSync(path.join(publicDir, model.file))
+      expect(buffer.length, `${model.id}: arquivo grande demais`).toBeLessThan(1024 * 1024)
+
+      // cabeçalho .glb: 12 bytes; depois o bloco JSON (tamanho + tipo + conteúdo)
+      const jsonLength = buffer.readUInt32LE(12)
+      const json = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString('utf8'))
+
+      expect(json.extensionsUsed || [], model.id).toContain('EXT_meshopt_compression')
+      expect(json.animations, `${model.id}: animações não removidas`).toBeUndefined()
+
+      const names = new Set(json.nodes.filter((n) => n.mesh !== undefined).map((n) => n.name))
+
+      for (const name of names) {
+        // o leitor de .glb do three.js remove pontos/espaços dos nomes
+        expect(/[.\s]/.test(name), `${model.id}: "${name}"`).toBe(false)
+      }
+
+      const referenced = [
+        ...model.printZones.flatMap((z) => z.meshNames),
+        ...model.colorParts.flatMap((p) => p.meshNames),
+        ...(model.fixedParts || []).flatMap((p) => p.meshNames),
+        ...(model.liningParts || []),
+      ]
+
+      for (const name of referenced) {
+        expect(names.has(name), `${model.id}: peça "${name}" não existe em ${model.file}`).toBe(true)
+      }
+    }
   })
 
   it('modelo desconhecido cai no padrão', () => {

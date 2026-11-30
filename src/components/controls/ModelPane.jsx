@@ -1,4 +1,4 @@
-import { ModelPickerModal, thumbUrl } from '../ModelPicker.jsx'
+import { ModelPickerModal, ModelBrowser, thumbUrl } from '../ModelPicker.jsx'
 import { TabSection } from './Section.jsx'
 
 
@@ -9,7 +9,6 @@ export function ModelPane({
   modelId,
   modelsByGroup,
   pickerOpen,
-  sameGroupModels,
   setModelId,
   setPickerOpen,
   tabbed,
@@ -27,92 +26,46 @@ export function ModelPane({
     description="Escolha a peça que aparece em 3D ao lado."
   >
 
-    <div className="model-hero">
+    {/* selecionado: linha compacta, para a galeria começar logo abaixo */}
+    <div className="model-current">
 
-      <span className="model-hero-thumb" key={activeModel.id}>
-        <img
-          src={thumbUrl(activeModel.id)}
-          alt=""
-        />
+      <span className="model-current-thumb" key={activeModel.id}>
+        <img src={thumbUrl(activeModel.id)} alt="" />
       </span>
 
-      <div className="model-hero-info">
-
-        <span className="model-hero-group">
-          {activeModel.group}
+      <div className="model-current-info">
+        <small>{activeModel.group} · selecionado</small>
+        <strong>{activeModel.name}</strong>
+        <span>
+          {activeModel.printZones.length}
+          {activeModel.printZones.length > 1 ? ' áreas de arte' : ' área de arte'}
+          {' · '}
+          {activeModel.colorParts.length}
+          {activeModel.colorParts.length > 1 ? ' partes com cor' : ' parte com cor'}
         </span>
-
-        <strong>
-          {activeModel.name}
-        </strong>
-
-        <div className="model-hero-chips">
-
-          <span>
-            {activeModel.printZones.length}
-            {activeModel.printZones.length > 1 ? ' áreas de arte' : ' área de arte'}
-          </span>
-
-          <span>
-            {activeModel.colorParts.length}
-            {activeModel.colorParts.length > 1 ? ' partes com cor' : ' parte com cor'}
-          </span>
-
-        </div>
-
       </div>
+
+      <button
+        type="button"
+        className="model-expand-btn"
+        onClick={() => setPickerOpen(true)}
+        title="Abrir a galeria em tela cheia"
+        aria-label="Abrir a galeria em tela cheia"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+        </svg>
+      </button>
 
     </div>
 
-    <button
-      type="button"
-      className="btn btn-primary model-change-btn"
-      onClick={() => setPickerOpen(true)}
-    >
-      Ver todos os modelos
-    </button>
-
-    {sameGroupModels.length > 1 && (
-      <div className="model-quick">
-
-        <span className="model-quick-title">
-          Mais em {activeModel.group}
-        </span>
-
-        <div className="model-quick-grid">
-
-          {sameGroupModels.map((item) => (
-
-            <button
-              key={item.id}
-              type="button"
-              className={`model-quick-item${item.id === modelId ? ' active' : ''}`}
-              onClick={() => setModelId(item.id)}
-              title={item.name}
-            >
-
-              <img
-                src={thumbUrl(item.id)}
-                alt=""
-                loading="lazy"
-              />
-
-              <span>
-                {item.shortName || item.name}
-              </span>
-
-            </button>
-
-          ))}
-
-        </div>
-
-      </div>
-    )}
-
-    <p className="control-hint">
-      {modelCount} modelos em {modelsByGroup.length} categorias disponíveis.
-    </p>
+    <ModelBrowser
+      layout="inline"
+      modelsByGroup={modelsByGroup}
+      activeModelId={modelId}
+      onSelect={setModelId}
+      initialGroup={activeModel.group}
+    />
 
     {pickerOpen && (
 

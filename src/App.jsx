@@ -19,6 +19,7 @@ import { EXPORT_FORMATS } from './config/exportFormats.js'
 import { getModel, DEFAULT_MODEL_ID, MODELS } from './config/models.js'
 import { MIN_PX_PER_MM } from './components/controls/constants.js'
 import { useHistory } from './hooks/useHistory.js'
+import { DEFAULT_GRADIENT, getSurface, getScenePhoto, scenePhotoUrl, normalizeTable, normalizeStage, paintGradient, blurPixels } from './utils/stage.js'
 import {
   isImageFile,
   prepareImage,
@@ -243,9 +244,30 @@ export default function App() {
 
 
   const [background, setBackground] = useState({
-    type: 'color',
+    // 'color' | 'gradient' | 'image' (a imagem é restaurada mais abaixo)
+    type: saved?.background?.type === 'gradient'
+      ? 'gradient'
+      : getScenePhoto(saved?.background?.scenePhoto) && saved?.background?.type === 'image'
+        ? 'image'
+        : 'color',
     color: saved?.background?.color || '#F3ECE3',
-    image: null,
+
+    // foto de ambiente pronta (public/scenes) ou imagem enviada (blob)
+    scenePhoto: getScenePhoto(saved?.background?.scenePhoto)?.id || null,
+    image: getScenePhoto(saved?.background?.scenePhoto)
+      ? scenePhotoUrl(saved.background.scenePhoto)
+      : null,
+    bgName: getScenePhoto(saved?.background?.scenePhoto)?.label || null,
+
+    // desfoque da foto de fundo (0–1), efeito "profundidade de campo"
+    blur: Math.max(0, Math.min(1, Number(saved?.background?.blur) || 0)),
+
+    // tamanho e giro da mesa
+    ...normalizeTable(saved?.background),
+
+    // degradê e mesa 3D (cenários) — ver src/utils/stage.js
+    gradient: { ...DEFAULT_GRADIENT, ...(saved?.background?.gradient || {}) },
+    surface: getSurface(saved?.background?.surface).id,
 
     /*
       Encaixe ('cover' | 'contain' | 'width' | 'height'), zoom
@@ -256,6 +278,13 @@ export default function App() {
     offsetXFrac: saved?.background?.offsetXFrac ?? 0.5,
     offsetYFrac: saved?.background?.offsetYFrac ?? 0.5,
   })
+
+
+  /*
+    Sombra (intensidade, suavidade, sombra projetada, direção da
+    luz) e posição do modelo no quadro.
+  */
+  const [stage, setStage] = useState(() => normalizeStage(saved?.stage))
 
 
   const [partColors, setPartColors] = useState(() => {
@@ -716,6 +745,8 @@ const [videoEffect, setVideoEffect] =
       type: 'image',
       image: prepared.url,
       bgName: file.name,
+      scenePhoto: null,
+      blur: 0,
 
       // reinicia encaixe/zoom/posição a cada nova imagem
       fit: 'cover',
@@ -827,7 +858,7 @@ const [videoEffect, setVideoEffect] =
         if (cancelled) return
 
         setBackground((b) =>
-          b.image
+          b.image || b.scenePhoto
             ? b
             : {
                 ...b,
@@ -876,7 +907,15 @@ const [videoEffect, setVideoEffect] =
           zoom: background.zoom,
           offsetXFrac: background.offsetXFrac,
           offsetYFrac: background.offsetYFrac,
+          gradient: background.gradient,
+          surface: background.surface,
+          scenePhoto: background.scenePhoto,
+          blur: background.blur,
+          tableWidth: background.tableWidth,
+          tableDepth: background.tableDepth,
+          tableRotation: background.tableRotation,
         },
+        stage,
         exportFormatId,
         transparentBg,
         imageFormat,
@@ -896,7 +935,8 @@ const [videoEffect, setVideoEffect] =
         }
       }
 
-      if (background.image) {
+      // fotos prontas (public/scenes) não precisam ser guardadas no navegador
+      if (background.image && !background.scenePhoto) {
         wanted.bg = { url: background.image, name: background.bgName }
       }
 
@@ -921,7 +961,7 @@ const [videoEffect, setVideoEffect] =
 
     return () => clearTimeout(timer)
   }, [
-    artZones, background, partColors, glassOpacity, mugShine, modelId,
+    artZones, background, stage, partColors, glassOpacity, mugShine, modelId,
     exportFormatId, transparentBg, imageFormat, imageScale,
     videoSpeed, videoEffect, videoQuality, linkArt,
   ])
@@ -933,8 +973,8 @@ const [videoEffect, setVideoEffect] =
     ==========================================================
   */
   const snapshot = useMemo(
-    () => ({ modelId, artZones, partColors, background, glassOpacity, mugShine }),
-    [modelId, artZones, partColors, background, glassOpacity, mugShine]
+    () => ({ modelId, artZones, partColors, background, stage, glassOpacity, mugShine }),
+    [modelId, artZones, partColors, background, stage, glassOpacity, mugShine]
   )
 
   const restoreSnapshot = useCallback((snap) => {
@@ -942,6 +982,7 @@ const [videoEffect, setVideoEffect] =
     setArtZones(snap.artZones)
     setPartColors(snap.partColors)
     setBackground(snap.background)
+    if (snap.stage) setStage(snap.stage)
     setGlassOpacity(snap.glassOpacity)
     setMugShine(snap.mugShine)
   }, [])
@@ -997,6 +1038,14 @@ const [videoEffect, setVideoEffect] =
 
 
   const buildBackgroundOptions = () => {
+    if (background.type === 'gradient') {
+      const gradient = background.gradient
+
+      return {
+        paint: (ctx, w, h) => paintGradient(ctx, w, h, gradient),
+      }
+    }
+
     if (
       background.type !== 'image' ||
       !bgImageReady ||
@@ -1014,6 +1063,8 @@ const [videoEffect, setVideoEffect] =
       zoom: background.zoom,
       offsetXFrac: background.offsetXFrac,
       offsetYFrac: background.offsetYFrac,
+      // desfoque proporcional à largura do quadro exportado
+      blurAt: (width) => blurPixels(background, width),
     }
   }
 
@@ -1233,6 +1284,7 @@ const [videoEffect, setVideoEffect] =
 
   const handleResetView = useCallback(() => {
     setResetToken((n) => n + 1)
+    setStage((st) => (st.offsetX || st.offsetY ? { ...st, offsetX: 0, offsetY: 0 } : st))
   }, [])
 
   const frameAspect = activeFormat.width
@@ -1272,6 +1324,8 @@ const [videoEffect, setVideoEffect] =
     artZones,
     background,
     setBackground,
+    stage,
+    setStage,
     partColors,
     glassOpacity,
     mugShine,
@@ -1301,6 +1355,8 @@ const [videoEffect, setVideoEffect] =
     setArtZones,
     background,
     setBackground,
+    stage,
+    setStage,
     partColors,
     setPartColors,
     glassOpacity,
@@ -1462,17 +1518,14 @@ const [videoEffect, setVideoEffect] =
               <div>
 
                 <span className="section-kicker">
-                  CRIADOR DE MOCKUP
+                  PRÉ-VISUALIZAÇÃO 3D
                 </span>
 
-                <h2>
-                  Visualização 3D
+                {/* o título é o próprio produto: a informação mais útil aqui */}
+                <h2 className="stage-model-title" key={modelId}>
+                  {getModel(modelId).name}
                 </h2>
 
-              </div>
-
-              <div className="scene-badge" key={modelId}>
-                {getModel(modelId).name}
               </div>
 
             </div>

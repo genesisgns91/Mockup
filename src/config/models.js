@@ -2,14 +2,14 @@
   ==========================================================
   CATÁLOGO DE MODELOS
 
-  Fonte única de verdade: para cada um dos 37 modelos, descreve:
+  Fonte única de verdade: para cada modelo (.obj ou .glb), descreve:
 
   - printZones: as áreas onde o usuário pode anexar uma imagem.
     Cada zona é independente — um modelo pode ter várias (ex: frente
     e verso de uma almofada, ou uma arte por caneca num kit de 2).
     "meshNames" usa os nomes CRUS das peças no .obj (com sufixo
     ".001" etc quando existir), porque cada cópia pode receber uma
-    arte diferente.
+    arte diferente. Nos .glb os nomes não têm ponto.
 
   - colorParts: as peças com cor própria e ajustável (corpo, alça,
     tampa, base, tiras...). A primeira sempre é "body" e funciona
@@ -24,6 +24,15 @@
 
   - glassOpacity: se presente, mostra um controle de transparência
     (só faz sentido em materiais de vidro).
+
+  - displayRotation: [x, y, z] em radianos (ordem YXZ) — gira o
+    modelo só na exibição (ex.: Caneca Deitada), sem mudar a arte.
+    displaySpin: giro em torno do próprio eixo vertical, aplicado
+    antes (posição da alça).
+
+  - liningParts: forro interno das roupas ("back_inside"...): usa a
+    cor da parte a que pertence, mas é desenhado só pelo lado de
+    dentro, para não aparecer em pontinhos através da arte.
 
   - glitterBand: caso especial da Caneca com Glitter — uma faixa que
     NÃO recebe a arte anexada, e sim uma cor com efeito brilhante
@@ -52,6 +61,9 @@ export const PRINT_MODE = {
 function body(meshNames = [], extra = {}) {
   return { key: 'body', label: 'Corpo', meshNames, material: MATERIAL.CERAMIC, default: '#ffffff', ...extra }
 }
+
+// cabide das roupas expostas penduradas (cor fixa)
+const HANGER = { meshNames: ['hanger'], color: '#d9d9d9', material: MATERIAL.PLASTIC }
 
 export const MODELS = {
   single: {
@@ -107,6 +119,23 @@ export const MODELS = {
     ],
   },
 
+  canecaDeitada: {
+    id: 'canecaDeitada', name: 'Caneca Deitada (arte + fundo)', shortName: 'Deitada', group: 'Canecas',
+    count: 1, file: 'models/caneca-larga.glb', hasPaper: false,
+    // mesmo arquivo da Caneca Larga, deitada com o fundo virado para a câmera
+    displaySpin: -Math.PI / 3, // gira a alça um pouco para cima antes de deitar
+    displayRotation: [-Math.PI / 2, 0.2, 0],
+    printZones: [
+      { key: 'main', label: 'Arte da caneca', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
+      // uvRotate: deixa a arte do fundo "em pé" na vista inicial da caneca deitada
+      { key: 'bottom', label: 'Arte do fundo', meshNames: ['bottom'], mode: PRINT_MODE.FLAT, uvRotate: 90 },
+    ],
+    colorParts: [
+      body(),
+      { key: 'handle', label: 'Alça', meshNames: ['handle', 'other'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
   canecaGlitter: {
     id: 'canecaGlitter', name: 'Caneca com Glitter', shortName: 'Com Glitter', group: 'Canecas',
     count: 1, file: 'model-CANECA-COM-GLITER.obj', hasPaper: false,
@@ -468,6 +497,342 @@ export const MODELS = {
     fixedParts: [
       { meshNames: ['handle_chrome', 'handle_chrome_button_01', 'handle_chrome_button_02'], color: '#d8d8d8', material: MATERIAL.METAL },
       { meshNames: ['internal'], color: '#000000', material: MATERIAL.HIDDEN },
+    ],
+  },
+
+  /*
+    ----------------------------------------------------------
+    MODELOS .GLB OTIMIZADOS (public/models/)
+    Gerados por scripts/optimize-models.mjs a partir dos arquivos
+    originais. Nomes das peças: sem ponto ("print", "lid"...),
+    porque o leitor de .glb remove pontos dos nomes.
+    ----------------------------------------------------------
+  */
+
+  // --- Canecas ------------------------------------------------
+  canecaLarga: {
+    id: 'canecaLarga', name: 'Caneca Larga', shortName: 'Larga', group: 'Canecas',
+    count: 1, file: 'models/caneca-larga.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      body(['bottom']),
+      { key: 'handle', label: 'Alça', meshNames: ['handle', 'other'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
+  canecaReta: {
+    id: 'canecaReta', name: 'Caneca Reta', shortName: 'Reta', group: 'Canecas',
+    count: 1, file: 'models/caneca-reta.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      body(['bottom']),
+      { key: 'handle', label: 'Alça', meshNames: ['handle', 'other'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
+  canecaBojuda: {
+    id: 'canecaBojuda', name: 'Caneca Bojuda', shortName: 'Bojuda', group: 'Canecas',
+    count: 1, file: 'models/caneca-bojuda.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      body(),
+      { key: 'handle', label: 'Alça', meshNames: ['handle', 'others'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'edge', label: 'Borda', meshNames: ['edge'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
+  canecaBojuda2: {
+    id: 'canecaBojuda2', name: 'Caneca Bojuda 2', shortName: 'Bojuda 2', group: 'Canecas',
+    count: 1, file: 'models/caneca-bojuda-2.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      body(),
+      { key: 'handle', label: 'Alça', meshNames: ['handle', 'others'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'edge', label: 'Borda', meshNames: ['edge'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
+  canecaTampa: {
+    id: 'canecaTampa', name: 'Caneca com Tampa', shortName: 'Com Tampa', group: 'Canecas',
+    count: 1, file: 'models/caneca-tampa.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      body(['other']),
+      { key: 'handle', label: 'Alça', meshNames: ['handle'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'lid', label: 'Tampa', meshNames: ['lid'], material: MATERIAL.PLASTIC, default: '#ffffff' },
+      { key: 'sealing', label: 'Vedação da tampa', meshNames: ['sealing'], material: MATERIAL.FOAM, default: '#d9d9d9' },
+    ],
+  },
+  xicaraCha: {
+    id: 'xicaraCha', name: 'Xícara de Chá', shortName: 'Xícara', group: 'Canecas',
+    count: 1, file: 'models/xicara-cha.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      body(),
+      { key: 'handle', label: 'Alça', meshNames: ['handle', 'other'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
+
+  // --- Vestuário (forro interno: ver liningParts em Mug.jsx) ---
+  camisetaCabide: {
+    id: 'camisetaCabide', name: 'Camiseta no Cabide', shortName: 'Camiseta Cabide', group: 'Vestuário',
+    count: 1, file: 'models/camiseta-cabide.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [{ ...body(), material: MATERIAL.FABRIC }],
+    fixedParts: [HANGER],
+    liningParts: ['back_inside'],
+  },
+  camisetaRaglan: {
+    id: 'camisetaRaglan', name: 'Camiseta Raglan', shortName: 'Raglan', group: 'Vestuário',
+    count: 1, file: 'models/camiseta-raglan.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(), material: MATERIAL.FABRIC },
+      { key: 'sleeves', label: 'Mangas', meshNames: ['left_sleeve', 'right_sleeve'], material: MATERIAL.FABRIC, default: '#ffffff' },
+    ],
+    liningParts: ['back_inside'],
+  },
+  camisetaRaglanCabide: {
+    id: 'camisetaRaglanCabide', name: 'Camiseta Raglan no Cabide', shortName: 'Raglan Cabide', group: 'Vestuário',
+    count: 1, file: 'models/camiseta-raglan-cabide.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(), material: MATERIAL.FABRIC },
+      { key: 'sleeves', label: 'Mangas', meshNames: ['left_sleeve', 'right_sleeve', 'left_sleeve_end', 'right_sleeve_end'], material: MATERIAL.FABRIC, default: '#ffffff' },
+    ],
+    fixedParts: [HANGER],
+    liningParts: ['back_inside'],
+  },
+  camisetaGolaV: {
+    id: 'camisetaGolaV', name: 'Camiseta Gola V', shortName: 'Gola V', group: 'Vestuário',
+    count: 1, file: 'models/camiseta-gola-v.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [{ ...body(), material: MATERIAL.FABRIC }],
+    fixedParts: [HANGER],
+    liningParts: ['back_inside'],
+  },
+  camisetaMangaLonga: {
+    id: 'camisetaMangaLonga', name: 'Camiseta Manga Longa', shortName: 'Manga Longa', group: 'Vestuário',
+    count: 1, file: 'models/camiseta-manga-longa.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(), material: MATERIAL.FABRIC },
+      { key: 'sleeves', label: 'Mangas', meshNames: ['left_sleeve', 'right_sleeve'], material: MATERIAL.FABRIC, default: '#ffffff' },
+    ],
+    fixedParts: [HANGER],
+    liningParts: ['back_inside'],
+  },
+  cropped: {
+    id: 'cropped', name: 'Cropped', shortName: 'Cropped', group: 'Vestuário',
+    count: 1, file: 'models/cropped.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [{ ...body(), material: MATERIAL.FABRIC }],
+    fixedParts: [HANGER],
+    liningParts: ['back_inside'],
+  },
+  regata: {
+    id: 'regata', name: 'Regata', shortName: 'Regata', group: 'Vestuário',
+    count: 1, file: 'models/regata.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [{ ...body(), material: MATERIAL.FABRIC }],
+    fixedParts: [HANGER],
+    liningParts: ['back_inside'],
+  },
+  moletom: {
+    id: 'moletom', name: 'Moletom', shortName: 'Moletom', group: 'Vestuário',
+    count: 1, file: 'models/moletom.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(), material: MATERIAL.FABRIC },
+      { key: 'ribs', label: 'Punhos e barra', meshNames: ['left_cuff', 'right_cuff', 'bottom'], material: MATERIAL.FABRIC, default: '#ffffff' },
+    ],
+    fixedParts: [HANGER],
+    liningParts: ['back_inside'],
+  },
+  camisaPolo: {
+    id: 'camisaPolo', name: 'Camisa Polo', shortName: 'Polo', group: 'Vestuário',
+    count: 1, file: 'models/polo.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(), material: MATERIAL.FABRIC },
+      { key: 'collar', label: 'Gola', meshNames: ['neck'], material: MATERIAL.FABRIC, default: '#ffffff' },
+      { key: 'buttons', label: 'Botões', meshNames: ['button1', 'button2'], material: MATERIAL.PLASTIC, default: '#ffffff' },
+    ],
+    liningParts: ['back_inside', 'front_inside'],
+  },
+  poloBabyLook: {
+    id: 'poloBabyLook', name: 'Polo Baby Look', shortName: 'Polo Baby Look', group: 'Vestuário',
+    count: 1, file: 'models/polo-feminina.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(), material: MATERIAL.FABRIC },
+      { key: 'collar', label: 'Gola', meshNames: ['neck'], material: MATERIAL.FABRIC, default: '#ffffff' },
+      { key: 'buttons', label: 'Botões', meshNames: ['button1', 'button2'], material: MATERIAL.PLASTIC, default: '#ffffff' },
+    ],
+    liningParts: ['back_inside', 'front_inside'],
+  },
+
+  // --- Casa ----------------------------------------------------
+  agendaElastico: {
+    id: 'agendaElastico', name: 'Agenda com Elástico', shortName: 'Agenda Elástico', group: 'Casa',
+    count: 1, file: 'models/agenda-elastico.glb', hasPaper: false,
+    // como na Agenda original, a peça "back" é a capa da frente (espiral à esquerda)
+    printZones: [
+      { key: 'front', label: 'Capa - Frente', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Capa - Verso', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(['agenda']), material: MATERIAL.LEATHER },
+      { key: 'elastic', label: 'Elástico', meshNames: ['elastic'], material: MATERIAL.FABRIC, default: '#1a1a1a' },
+    ],
+    fixedParts: [
+      { meshNames: ['wire'], color: '#c9c9c9', material: MATERIAL.METAL },
+      { meshNames: ['sheets'], color: '#f5f2ea', material: MATERIAL.CARDBOARD },
+    ],
+  },
+  cadernoEspiral: {
+    id: 'cadernoEspiral', name: 'Caderno Espiral', shortName: 'Caderno', group: 'Casa',
+    count: 1, file: 'models/caderno-espiral.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Capa - Frente', meshNames: ['cover'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Capa - Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [{ ...body(), material: MATERIAL.CARDBOARD }],
+    fixedParts: [
+      { meshNames: ['wire'], color: '#c9c9c9', material: MATERIAL.METAL },
+      { meshNames: ['sheets'], color: '#f5f2ea', material: MATERIAL.CARDBOARD },
+    ],
+  },
+  pratoSuporte: {
+    id: 'pratoSuporte', name: 'Prato com Suporte', shortName: 'Prato', group: 'Casa',
+    count: 1, file: 'models/prato-suporte.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.FLAT }],
+    colorParts: [
+      body(['plate']),
+      { key: 'support', label: 'Suporte', meshNames: ['support'], material: MATERIAL.PLASTIC, default: '#2b2b2b' },
+    ],
+  },
+
+  // --- Acessórios ----------------------------------------------
+  ecobagLarga: {
+    id: 'ecobagLarga', name: 'Ecobag Larga', shortName: 'Ecobag Larga', group: 'Acessórios',
+    count: 1, file: 'models/ecobag-larga.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(['inside']), material: MATERIAL.FABRIC },
+      { key: 'strap', label: 'Alça', meshNames: ['handle'], material: MATERIAL.FABRIC, default: '#ffffff' },
+    ],
+    fixedParts: [{ meshNames: ['holder'], color: '#9a9a9a', material: MATERIAL.METAL }],
+  },
+  ecobagAlta: {
+    id: 'ecobagAlta', name: 'Ecobag Alta', shortName: 'Ecobag Alta', group: 'Acessórios',
+    count: 1, file: 'models/ecobag-alta.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(['inside']), material: MATERIAL.FABRIC },
+      { key: 'strap', label: 'Alça', meshNames: ['handle'], material: MATERIAL.FABRIC, default: '#ffffff' },
+    ],
+    fixedParts: [{ meshNames: ['holder'], color: '#9a9a9a', material: MATERIAL.METAL }],
+  },
+  chaveiroAlmofada2: {
+    id: 'chaveiroAlmofada2', name: 'Chaveiro Almofada 2', shortName: 'Chaveiro 2', group: 'Acessórios',
+    count: 1, file: 'models/chaveiro-almofada-2.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [
+      { ...body(), material: MATERIAL.FABRIC },
+      { key: 'tab', label: 'Alcinha', meshNames: ['other'], material: MATERIAL.FABRIC, default: '#ffffff' },
+    ],
+    fixedParts: [{ meshNames: ['keychain_ring'], color: '#c9c9c9', material: MATERIAL.METAL }],
+  },
+  chaveiroOsso: {
+    id: 'chaveiroOsso', name: 'Chaveiro Osso (Pet)', shortName: 'Chaveiro Osso', group: 'Acessórios',
+    count: 1, file: 'models/chaveiro-osso.glb', hasPaper: false,
+    printZones: [
+      { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
+      { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
+    ],
+    colorParts: [body(['other'])],
+    fixedParts: [{ meshNames: ['ring'], color: '#c9c9c9', material: MATERIAL.METAL }],
+  },
+
+  // --- Bebidas -------------------------------------------------
+  garrafaTampaEsportiva: {
+    id: 'garrafaTampaEsportiva', name: 'Garrafa Tampa Esportiva', shortName: 'Tampa Esportiva', group: 'Bebidas',
+    count: 1, file: 'models/garrafa-tampa-esportiva.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      { ...body(), material: MATERIAL.PLASTIC },
+      { key: 'cap', label: 'Tampa', meshNames: ['cap'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
+    ],
+  },
+  garrafaCanudo: {
+    id: 'garrafaCanudo', name: 'Garrafa com Canudo', shortName: 'Com Canudo', group: 'Bebidas',
+    count: 1, file: 'models/garrafa-canudo.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      { ...body(['bottom', 'rim']), material: MATERIAL.PLASTIC },
+      { key: 'cap', label: 'Tampa', meshNames: ['cap', 'border'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
+      { key: 'hook', label: 'Alça', meshNames: ['hook'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
+      { key: 'straw', label: 'Canudo', meshNames: ['straw'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
+    ],
+  },
+  squeezeBico: {
+    id: 'squeezeBico', name: 'Squeeze com Bico', shortName: 'Squeeze Bico', group: 'Bebidas',
+    count: 1, file: 'models/squeeze-bico.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      { ...body(), material: MATERIAL.PLASTIC },
+      { key: 'cap', label: 'Tampa', meshNames: ['cap'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
+      { key: 'spout', label: 'Bico', meshNames: ['spout'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
+    ],
+  },
+  garrafaTermica: {
+    id: 'garrafaTermica', name: 'Garrafa Térmica', shortName: 'Térmica', group: 'Bebidas',
+    count: 1, file: 'models/garrafa-termica.glb', hasPaper: false,
+    printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
+    colorParts: [
+      { ...body(['body', 'bottom']), material: MATERIAL.PLASTIC },
+      { key: 'cap', label: 'Tampa', meshNames: ['cap'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
     ],
   },
 }

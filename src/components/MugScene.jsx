@@ -8,6 +8,9 @@ import { CameraRig } from './scene/CameraRig.jsx'
 import { CaptureRig } from './scene/CaptureRig.jsx'
 import { KeyboardOrbit } from './scene/KeyboardOrbit.jsx'
 import { detectLowPower } from './scene/constants.js'
+import { TableSurface, CastShadowCatcher } from './scene/Surface.jsx'
+import { ViewOffset } from './scene/ViewOffset.jsx'
+import { DEFAULT_STAGE, getSurface, lightPosition, normalizeTable } from '../utils/stage.js'
 
 
 /*
@@ -30,6 +33,7 @@ function LoadingSignal({ onChange }) {
 export default function MugScene({
   artZones,
   background,
+  stage = DEFAULT_STAGE,
   partColors,
   glassOpacity,
   mugShine,
@@ -49,6 +53,8 @@ export default function MugScene({
 }) {
   const [frame, setFrame] =
     useState(null)
+
+  const surface = getSurface(background.surface).id
 
   /*
     IMPORTANTE:
@@ -105,7 +111,7 @@ export default function MugScene({
 
   return (
 <Canvas
-  shadows
+  shadows="soft"
   dpr={dpr}
   onCreated={({ gl }) => {
     const el = gl.domElement
@@ -143,25 +149,31 @@ export default function MugScene({
         background={background}
       />
 
+      {/* a luz vem principalmente do HDRI do estúdio (StudioEnvironment) */}
       <ambientLight
-        intensity={0.55}
+        intensity={0.18}
       />
 
+      {/* luz principal: a direção (ângulo) é ajustável no painel "Sombra" */}
       <directionalLight
-        position={[3, 5, 2]}
-        intensity={1.6}
+        position={lightPosition(stage.lightAngle)}
+        intensity={1.35}
         castShadow
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
-        shadow-camera-left={-3}
-        shadow-camera-right={3}
-        shadow-camera-top={1.5}
-        shadow-camera-bottom={-1.5}
+        shadow-camera-left={-5}
+        shadow-camera-right={5}
+        shadow-camera-top={5}
+        shadow-camera-bottom={-5}
+        shadow-camera-near={0.5}
+        shadow-camera-far={20}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
       />
 
       <directionalLight
         position={[-3, 2, -2]}
-        intensity={0.5}
+        intensity={0.3}
       />
 
       <StudioEnvironment />
@@ -185,9 +197,19 @@ export default function MugScene({
 
       </group>
 
+      {/* mesa (cenários "com mesa") */}
+      {surface !== 'none' && (
+        <TableSurface surface={surface} frame={frame} table={normalizeTable(background)} />
+      )}
+
+      {/* sombra projetada pela luz principal (0 = desligada) */}
+      <CastShadowCatcher opacity={stage.castShadow} />
+
+      {/* sombra de contato, logo abaixo do modelo */}
+      {stage.shadowOpacity > 0 && (
       <ContactShadows
         position={[0, 0, 0]}
-        opacity={0.55}
+        opacity={stage.shadowOpacity}
         scale={
           Math.max(
             4,
@@ -197,9 +219,13 @@ export default function MugScene({
             ) * 1.6
           )
         }
-        blur={2.4}
+        blur={stage.shadowBlur}
         far={1.2}
       />
+      )}
+
+      {/* posição do modelo no quadro (mover para os lados / cima / baixo) */}
+      <ViewOffset x={stage.offsetX} y={stage.offsetY} />
 
       <OrbitControls
         makeDefault
@@ -208,7 +234,8 @@ export default function MugScene({
           Math.PI / 6
         }
         maxPolarAngle={
-          Math.PI / 1.7
+          // com mesa, não deixa a câmera passar para baixo do tampo
+          surface !== 'none' ? Math.PI / 2.08 : Math.PI / 1.7
         }
       />
 

@@ -5,6 +5,61 @@ import { getImageLayout, computeCoverCrop } from '../../utils/exportLayout.js'
 import { ROTATE_SECONDS } from './constants.js'
 
 
+/*
+  Camada de fundo da exportação: cor + imagem (com encaixe/zoom/
+  posição) ou degradê (backgroundOptions.paint) — o mesmo que
+  aparece atrás do canvas na tela.
+*/
+function drawBackgroundLayer(bctx, sw, sh, backgroundOptions) {
+  if (backgroundOptions.color) {
+    bctx.fillStyle = backgroundOptions.color
+    bctx.fillRect(0, 0, sw, sh)
+  }
+
+  if (backgroundOptions.paint) {
+    backgroundOptions.paint(bctx, sw, sh)
+  }
+
+  if (backgroundOptions.image) {
+    const layout = getImageLayout(
+      backgroundOptions.naturalWidth,
+      backgroundOptions.naturalHeight,
+      sw,
+      sh,
+      backgroundOptions.fit,
+      backgroundOptions.zoom,
+      backgroundOptions.offsetXFrac,
+      backgroundOptions.offsetYFrac
+    )
+
+    const blur = backgroundOptions.blurAt ? backgroundOptions.blurAt(sw) : 0
+
+    if (blur > 0.3) {
+      // como no CSS (filter: blur), com margem para a borda não clarear
+      bctx.save()
+      bctx.filter = `blur(${blur}px)`
+      const pad = blur * 3
+      bctx.drawImage(
+        backgroundOptions.image,
+        layout.x - pad,
+        layout.y - pad,
+        layout.drawW + pad * 2,
+        layout.drawH + pad * 2
+      )
+      bctx.restore()
+    } else {
+      bctx.drawImage(
+        backgroundOptions.image,
+        layout.x,
+        layout.y,
+        layout.drawW,
+        layout.drawH
+      )
+    }
+  }
+}
+
+
 export function CaptureRig({
   registerApi,
   spinTargetRef,
@@ -377,30 +432,7 @@ export function CaptureRig({
           const bctx =
             bgLayer.getContext('2d')
 
-          const layout =
-            getImageLayout(
-              backgroundOptions.naturalWidth,
-              backgroundOptions.naturalHeight,
-              sw,
-              sh,
-              backgroundOptions.fit,
-              backgroundOptions.zoom,
-              backgroundOptions.offsetXFrac,
-              backgroundOptions.offsetYFrac
-            )
-
-          if (backgroundOptions.color) {
-            bctx.fillStyle = backgroundOptions.color
-            bctx.fillRect(0, 0, bctx.canvas.width, bctx.canvas.height)
-          }
-
-          bctx.drawImage(
-            backgroundOptions.image,
-            layout.x,
-            layout.y,
-            layout.drawW,
-            layout.drawH
-          )
+          drawBackgroundLayer(bctx, sw, sh, backgroundOptions)
 
           octx.drawImage(
             bgLayer,
@@ -920,30 +952,7 @@ const recorder =
                         '2d'
                       )
           
-                    const layout =
-                      getImageLayout(
-                        backgroundOptions.naturalWidth,
-                        backgroundOptions.naturalHeight,
-                        sw,
-                        sh,
-                        backgroundOptions.fit,
-                        backgroundOptions.zoom,
-                        backgroundOptions.offsetXFrac,
-                        backgroundOptions.offsetYFrac
-                      )
-          
-                    if (backgroundOptions.color) {
-            bctx.fillStyle = backgroundOptions.color
-            bctx.fillRect(0, 0, bctx.canvas.width, bctx.canvas.height)
-          }
-
-          bctx.drawImage(
-                      backgroundOptions.image,
-                      layout.x,
-                      layout.y,
-                      layout.drawW,
-                      layout.drawH
-                    )
+                    drawBackgroundLayer(bctx, sw, sh, backgroundOptions)
                   }
           
                   compositeCtx.drawImage(
