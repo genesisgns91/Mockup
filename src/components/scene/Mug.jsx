@@ -47,6 +47,82 @@ export function ZoneTexture({
   return null
 }
 
+/*
+  ==========================================================
+  CANECA DEITADA: posição de repouso real
+
+  Deitada, a caneca só fica parada apoiada em DOIS pontos: a
+  lateral do corpo e a ponta da alça. Procura o giro em torno do
+  próprio eixo (de 0 a 360°) em que a parte mais baixa da alça e a
+  parte mais baixa do corpo ficam na mesma altura — assim nada
+  flutua e a alça fica voltada para baixo, encostando na mesa.
+  side: 1 ou -1 escolhe para qual lado a alça fica.
+  ==========================================================
+*/
+const restCache = new WeakMap()
+
+function findRestingSpin(group, tilt, { handleMeshes = ['handle', 'other'], side = 1 } = {}) {
+  const cached = restCache.get(group)
+  if (cached !== undefined) return cached
+
+  group.updateMatrixWorld(true)
+  const handle = []
+  const bodyPts = []
+  const v = new THREE.Vector3()
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert()
+
+  group.traverse((child) => {
+    if (!child.isMesh || !child.geometry?.attributes?.position) return
+    const pos = child.geometry.attributes.position
+    const isHandle = handleMeshes.includes(baseName(child.name))
+    const step = Math.max(1, Math.floor(pos.count / 400))
+    const m = new THREE.Matrix4().multiplyMatrices(inv, child.matrixWorld)
+
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m)
+      ;(isHandle ? handle : bodyPts).push(v.clone())
+    }
+  })
+
+  if (!handle.length || !bodyPts.length) return 0
+
+  const q = new THREE.Quaternion()
+  const spinQ = new THREE.Quaternion()
+  const axis = new THREE.Vector3(0, 1, 0)
+  const minY = (pts) => {
+    let m = Infinity
+    for (const p of pts) m = Math.min(m, v.copy(p).applyQuaternion(q).y)
+    return m
+  }
+  const meanX = (pts) => {
+    let t = 0
+    for (const p of pts) t += v.copy(p).applyQuaternion(q).x
+    return t / pts.length
+  }
+
+  let best = 0
+  let bestScore = Infinity
+
+  for (let deg = 0; deg < 360; deg += 0.5) {
+    spinQ.setFromAxisAngle(axis, (deg * Math.PI) / 180)
+    q.copy(tilt).multiply(spinQ)
+
+    const hy = minY(handle)
+    const by = minY(bodyPts)
+    const sameSide = Math.sign(meanX(handle) - meanX(bodyPts)) === Math.sign(side)
+    const score = Math.abs(hy - by) + (sameSide ? 0 : 1e6) + (hy > by + 1e-3 ? 0 : 0)
+
+    if (score < bestScore) {
+      bestScore = score
+      best = (deg * Math.PI) / 180
+    }
+  }
+
+  restCache.set(group, best)
+  return best
+}
+
+
 export function Mug({
   artZones,
   partColors,
@@ -151,19 +227,28 @@ export function Mug({
       malha original, por isso a arte não muda com a rotação.
     */
     const [rx = 0, ry = 0, rz = 0] = config.displayRotation || []
+    const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))
+
+    const spinAngle = config.restOnSide
+      ? findRestingSpin(group, tilt, config.restOnSide)
+      : config.displaySpin || 0
+
     const spin = new THREE.Quaternion().setFromAxisAngle(
       new THREE.Vector3(0, 1, 0),
-      config.displaySpin || 0
+      spinAngle
     )
-    group.quaternion
-      .setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))
-      .multiply(spin)
+    group.quaternion.copy(tilt).multiply(spin)
     group.scale.setScalar(1)
     group.position.set(0, 0, 0)
     group.updateMatrixWorld(true)
 
+    /*
+      Caixa PRECISA (vértice a vértice): com o modelo girado, a caixa
+      aproximada fica maior que a peça e ela parecia flutuar acima
+      da mesa (ex.: Caneca Deitada).
+    */
     const box =
-      new THREE.Box3().setFromObject(group)
+      new THREE.Box3().setFromObject(group, true)
 
     const size = new THREE.Vector3()
     const center = new THREE.Vector3()
@@ -171,8 +256,9 @@ export function Mug({
     box.getSize(size)
     box.getCenter(center)
 
+    // displayScale: peças deitadas ficam largas; reduz para caber no quadro
     const scale =
-      TARGET_HEIGHT / size.y
+      (TARGET_HEIGHT / size.y) * (config.displayScale || 1)
 
     group.scale.setScalar(scale)
 
@@ -186,8 +272,10 @@ export function Mug({
       width: size.x * scale,
       height: size.y * scale,
       depth: size.z * scale,
+      // cameraFit: afasta a câmera em peças que avançam para a frente (deitadas)
+      fit: config.cameraFit || 1,
     })
-  }, [group, onFrame, config.displayRotation, config.displaySpin])
+  }, [group, onFrame, config.displayRotation, config.displaySpin, config.restOnSide, config.cameraFit])
 
 
   /*

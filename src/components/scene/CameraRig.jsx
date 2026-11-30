@@ -33,8 +33,9 @@ export function CameraRig({ frame, reframeKey, resetToken }) {
       2 /
       Math.tan(fovRad / 2)
 
+    // profundidade também conta: peças deitadas avançam em direção à câmera
     const distForWidth =
-      frame.width /
+      Math.max(frame.width, (frame.depth || 0) * 0.9) /
       2 /
       (
         Math.tan(fovRad / 2) *
@@ -45,7 +46,7 @@ export function CameraRig({ frame, reframeKey, resetToken }) {
       Math.max(
         distForHeight,
         distForWidth
-      ) * 1.4
+      ) * 1.4 * (frame.fit || 1)
 
 
     const target =

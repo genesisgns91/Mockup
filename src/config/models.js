@@ -28,7 +28,8 @@
   - displayRotation: [x, y, z] em radianos (ordem YXZ) — gira o
     modelo só na exibição (ex.: Caneca Deitada), sem mudar a arte.
     displaySpin: giro em torno do próprio eixo vertical, aplicado
-    antes (posição da alça).
+    antes (posição da alça). restOnSide: calcula esse giro sozinho
+    para a peça deitada ficar apoiada no corpo e na ponta da alça.
 
   - liningParts: forro interno das roupas ("back_inside"...): usa a
     cor da parte a que pertence, mas é desenhado só pelo lado de
@@ -103,6 +104,21 @@ export const MODELS = {
       { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
     ],
   },
+  trioFrente: {
+    id: 'trioFrente', name: '3 Canecas (meio à frente)', shortName: '3 Frente', group: 'Canecas',
+    // igual a "3 Canecas", mas a caneca do meio vem para a frente das outras
+    count: 3, file: 'model-trio-frente.obj', hasPaper: false,
+    printZones: [
+      { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
+      { key: 'mug2', label: 'Caneca 2 (meio, à frente)', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
+      { key: 'mug3', label: 'Caneca 3', meshNames: ['print.002'], mode: PRINT_MODE.CYLINDRICAL },
+    ],
+    colorParts: [
+      body(),
+      { key: 'handle', label: 'Alça', meshNames: ['handle'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
   trioPaper: {
     id: 'trioPaper', name: '3 Canecas + Arte', shortName: '3 + Arte', group: 'Canecas',
     count: 3, file: 'model-trio-paper.obj', hasPaper: true,
@@ -123,12 +139,14 @@ export const MODELS = {
     id: 'canecaDeitada', name: 'Caneca Deitada (arte + fundo)', shortName: 'Deitada', group: 'Canecas',
     count: 1, file: 'models/caneca-larga.glb', hasPaper: false,
     // mesmo arquivo da Caneca Larga, deitada com o fundo virado para a câmera
-    displaySpin: -Math.PI / 3, // gira a alça um pouco para cima antes de deitar
+    // deitada de verdade: apoiada na lateral do corpo e na ponta da alça (ver findRestingSpin)
+    restOnSide: { handleMeshes: ['handle', 'other'], side: 1 },
+    cameraFit: 1.45,
     displayRotation: [-Math.PI / 2, 0.2, 0],
     printZones: [
       { key: 'main', label: 'Arte da caneca', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
       // uvRotate: deixa a arte do fundo "em pé" na vista inicial da caneca deitada
-      { key: 'bottom', label: 'Arte do fundo', meshNames: ['bottom'], mode: PRINT_MODE.FLAT, uvRotate: 90 },
+      { key: 'bottom', label: 'Arte do fundo', meshNames: ['bottom'], mode: PRINT_MODE.FLAT, uvRotate: 0 },
     ],
     colorParts: [
       body(),
@@ -266,7 +284,7 @@ export const MODELS = {
       body(),
       { key: 'handle', label: 'Alça', meshNames: ['handle'], material: MATERIAL.CERAMIC, default: '#ffffff' },
       { key: 'interior', label: 'Interior', meshNames: ['interior'], material: MATERIAL.CERAMIC, default: '#ffffff' },
-      { key: 'base', label: 'Base / Suporte', meshNames: ['base'], material: MATERIAL.PLASTIC, default: '#e5e5e5' },
+      { key: 'base', label: 'Base / Suporte', meshNames: ['base'], material: MATERIAL.PLASTIC, default: '#6B6B6B' },
     ],
   },
   torreXicaras: {
@@ -280,7 +298,7 @@ export const MODELS = {
       body(),
       { key: 'handle', label: 'Alça', meshNames: ['handle'], material: MATERIAL.CERAMIC, default: '#ffffff' },
       { key: 'interior', label: 'Interior', meshNames: ['interior'], material: MATERIAL.CERAMIC, default: '#ffffff' },
-      { key: 'base', label: 'Base / Suporte', meshNames: ['base'], material: MATERIAL.PLASTIC, default: '#e5e5e5' },
+      { key: 'base', label: 'Base / Suporte', meshNames: ['base'], material: MATERIAL.PLASTIC, default: '#6B6B6B' },
     ],
   },
 
@@ -559,7 +577,7 @@ export const MODELS = {
     colorParts: [
       body(['other']),
       { key: 'handle', label: 'Alça', meshNames: ['handle'], material: MATERIAL.CERAMIC, default: '#ffffff' },
-      { key: 'lid', label: 'Tampa', meshNames: ['lid'], material: MATERIAL.PLASTIC, default: '#ffffff' },
+      { key: 'lid', label: 'Tampa', meshNames: ['lid'], material: MATERIAL.PLASTIC, default: '#AD7B25' },
       { key: 'sealing', label: 'Vedação da tampa', meshNames: ['sealing'], material: MATERIAL.FOAM, default: '#d9d9d9' },
     ],
   },
