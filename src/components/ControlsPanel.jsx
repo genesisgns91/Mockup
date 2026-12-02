@@ -265,7 +265,8 @@ export default function ControlsPanel({
             const next = { ...prev }
 
             for (const part of activeModel.colorParts) {
-              next[part.key] = part.default
+              if (part.follows) delete next[part.key]
+              else next[part.key] = part.default
             }
 
             return next

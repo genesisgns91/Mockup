@@ -1600,6 +1600,47 @@ input[type="range"]::-moz-range-thumb {
 }
 
 
+.metal-chips {
+
+  display: flex;
+  gap: 4px;
+}
+
+.metal-chip {
+
+  width: 20px;
+  height: 20px;
+
+  padding: 0;
+
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 50%;
+
+  cursor: pointer;
+
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.metal-chip:hover {
+
+  transform: scale(1.12);
+}
+
+.metal-chip.active {
+
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--primary);
+}
+
+.metal-prata {
+
+  background: linear-gradient(135deg, #f4f5f7 0%, #b9bdc4 45%, #eef0f3 60%, #9a9fa7 100%);
+}
+
+.metal-dourado {
+
+  background: linear-gradient(135deg, #fbe7a1 0%, #c9962b 45%, #f6d77a 60%, #a57414 100%);
+}
+
 .color-input input {
 
   width: 27px;

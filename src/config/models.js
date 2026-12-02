@@ -69,7 +69,7 @@ const HANGER = { meshNames: ['hanger'], color: '#d9d9d9', material: MATERIAL.PLA
 export const MODELS = {
   single: {
     id: 'single', name: '1 Caneca', shortName: '1 Caneca', group: 'Canecas',
-    count: 1, file: 'model.obj', hasPaper: false,
+    count: 1, file: 'models/caneca.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       body(),
@@ -79,7 +79,7 @@ export const MODELS = {
   },
   duo: {
     id: 'duo', name: '2 Canecas', shortName: '2 Canecas', group: 'Canecas',
-    count: 2, file: 'model-duo.obj', hasPaper: false,
+    count: 2, file: 'models/duo.glb', hasPaper: false,
     printZones: [
       { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'mug2', label: 'Caneca 2', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
@@ -92,7 +92,7 @@ export const MODELS = {
   },
   trio: {
     id: 'trio', name: '3 Canecas', shortName: '3 Canecas', group: 'Canecas',
-    count: 3, file: 'model-trio.obj', hasPaper: false,
+    count: 3, file: 'models/trio.glb', hasPaper: false,
     printZones: [
       { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'mug2', label: 'Caneca 2', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
@@ -107,7 +107,7 @@ export const MODELS = {
   trioFrente: {
     id: 'trioFrente', name: '3 Canecas (meio à frente)', shortName: '3 Frente', group: 'Canecas',
     // igual a "3 Canecas", mas a caneca do meio vem para a frente das outras
-    count: 3, file: 'model-trio-frente.obj', hasPaper: false,
+    count: 3, file: 'models/trio-frente.glb', hasPaper: false,
     printZones: [
       { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'mug2', label: 'Caneca 2 (meio, à frente)', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
@@ -119,9 +119,37 @@ export const MODELS = {
       { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
     ],
   },
+  duoFrente: {
+    id: 'duoFrente', name: '2 Canecas (uma à frente)', shortName: '2 Frente', group: 'Canecas',
+    // igual a "2 Canecas", mas a da direita vem para a frente e a da esquerda fica mais atrás
+    count: 2, file: 'models/duo-frente.glb', hasPaper: false,
+    printZones: [
+      { key: 'mug1', label: 'Caneca 1 (atrás)', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
+      { key: 'mug2', label: 'Caneca 2 (à frente)', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
+    ],
+    colorParts: [
+      body(),
+      { key: 'handle', label: 'Alça', meshNames: ['handle'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
+  duoDiagonal: {
+    id: 'duoDiagonal', name: '2 Canecas (alças na diagonal)', shortName: '2 Diagonal', group: 'Canecas',
+    // lado a lado, cada alça girada 45° para a frente: a da esquerda na diagonal esquerda, a da direita na diagonal direita
+    count: 2, file: 'models/duo-diagonal.glb', hasPaper: false,
+    printZones: [
+      { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
+      { key: 'mug2', label: 'Caneca 2', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
+    ],
+    colorParts: [
+      body(),
+      { key: 'handle', label: 'Alça', meshNames: ['handle'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+      { key: 'inside', label: 'Parte interna', meshNames: ['inside'], material: MATERIAL.CERAMIC, default: '#ffffff' },
+    ],
+  },
   trioPaper: {
     id: 'trioPaper', name: '3 Canecas + Arte', shortName: '3 + Arte', group: 'Canecas',
-    count: 3, file: 'model-trio-paper.obj', hasPaper: true,
+    count: 3, file: 'models/trio-paper.glb', hasPaper: true,
     printZones: [
       { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'mug2', label: 'Caneca 2', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
@@ -156,7 +184,7 @@ export const MODELS = {
   },
   canecaGlitter: {
     id: 'canecaGlitter', name: 'Caneca com Glitter', shortName: 'Com Glitter', group: 'Canecas',
-    count: 1, file: 'model-CANECA-COM-GLITER.obj', hasPaper: false,
+    count: 1, file: 'models/caneca-com-gliter.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte (parte de cima)', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       body(),
@@ -168,7 +196,7 @@ export const MODELS = {
   },
   canecaCoracao: {
     id: 'canecaCoracao', name: 'Caneca Alça Coração', shortName: 'Alça Coração', group: 'Canecas',
-    count: 1, file: 'model-CANECA-CORACAO.obj', hasPaper: false,
+    count: 1, file: 'models/caneca-coracao.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       body(),
@@ -178,7 +206,7 @@ export const MODELS = {
   },
   canecaPequena: {
     id: 'canecaPequena', name: 'Caneca 180ml', shortName: '180ml', group: 'Canecas',
-    count: 1, file: 'model-CANECA-PEQUENA.obj', hasPaper: false,
+    count: 1, file: 'models/caneca-pequena.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       body(),
@@ -188,7 +216,7 @@ export const MODELS = {
   },
   chopp: {
     id: 'chopp', name: 'Caneca de Chopp', shortName: 'Chopp', group: 'Canecas',
-    count: 1, file: 'model-CHOP.obj', hasPaper: false,
+    count: 1, file: 'models/chop.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       { ...body(), material: MATERIAL.GLASS },
@@ -199,7 +227,7 @@ export const MODELS = {
   },
   canecaCasal: {
     id: 'canecaCasal', name: 'Caneca Casal Coração', shortName: 'Casal Coração', group: 'Canecas',
-    count: 2, file: 'model-caneca-casal.obj', hasPaper: false,
+    count: 2, file: 'models/caneca-casal.glb', hasPaper: false,
     printZones: [
       { key: 'heart', label: 'Caneca Coração', meshNames: ['heart_mug_print'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'normal', label: 'Caneca Tradicional', meshNames: ['mug_print'], mode: PRINT_MODE.CYLINDRICAL },
@@ -212,7 +240,7 @@ export const MODELS = {
   },
   canecaColher: {
     id: 'canecaColher', name: 'Caneca com Colher', shortName: 'Com Colher', group: 'Canecas',
-    count: 1, file: 'model-caneca-colher.obj', hasPaper: false,
+    count: 1, file: 'models/caneca-colher.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       body(['mug']),
@@ -223,7 +251,7 @@ export const MODELS = {
   },
   canecaConica: {
     id: 'canecaConica', name: 'Caneca Cônica', shortName: 'Cônica', group: 'Canecas',
-    count: 1, file: 'model-caneca-conica.obj', hasPaper: false,
+    count: 1, file: 'models/caneca-conica.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       body(),
@@ -233,7 +261,7 @@ export const MODELS = {
   },
   canecaMagica: {
     id: 'canecaMagica', name: 'Caneca Mágica', shortName: 'Mágica', group: 'Canecas',
-    count: 2, file: 'model-magic.obj', hasPaper: false,
+    count: 2, file: 'models/magic.glb', hasPaper: false,
     printZones: [
       { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'mug2', label: 'Caneca 2', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
@@ -252,11 +280,11 @@ export const MODELS = {
   },
   duasCanecasDif: {
     id: 'duasCanecasDif', name: '2 Canecas Diferentes', shortName: '2 Diferentes', group: 'Canecas',
-    count: 2, file: 'model-DOIS-DIF.obj', hasPaper: false,
-    hidden: true,
+    // uma caneca clássica (reta) e uma cônica, lado a lado
+    count: 2, file: 'models/duas-diferentes.glb', hasPaper: false,
     printZones: [
-      { key: 'mug1', label: 'Caneca 1', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
-      { key: 'mug2', label: 'Caneca 2', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
+      { key: 'mug1', label: 'Caneca 1 (clássica)', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL },
+      { key: 'mug2', label: 'Caneca 2 (cônica)', meshNames: ['print.001'], mode: PRINT_MODE.CYLINDRICAL },
     ],
     colorParts: [
       body(),
@@ -266,7 +294,7 @@ export const MODELS = {
   },
   copoTermico: {
     id: 'copoTermico', name: 'Copo Térmico', shortName: 'Copo Térmico', group: 'Canecas',
-    count: 3, file: 'model-COPO-TERMICO.obj', hasPaper: false,
+    count: 3, file: 'models/copo-termico.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print', 'print.001', 'print.002'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       { ...body(['cup', 'handle', 'bottom']), material: MATERIAL.METAL, default: '#d9d9d9' },
@@ -275,7 +303,7 @@ export const MODELS = {
   },
   torreParXicara: {
     id: 'torreParXicara', name: 'Torre Par', shortName: 'Torre Par', group: 'Canecas',
-    count: 2, file: 'model-torre-par-xicara.obj', hasPaper: false,
+    count: 2, file: 'models/torre-par-xicara.glb', hasPaper: false,
     printZones: [
       { key: 'cup1', label: 'Xícara 1', meshNames: ['body'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'cup2', label: 'Xícara 2', meshNames: ['body.001'], mode: PRINT_MODE.CYLINDRICAL },
@@ -289,7 +317,7 @@ export const MODELS = {
   },
   torreXicaras: {
     id: 'torreXicaras', name: 'Torre 2 Pares', shortName: 'Torre 2 Pares', group: 'Canecas',
-    count: 4, file: 'model-torre-xicaras.obj', hasPaper: false,
+    count: 4, file: 'models/torre-xicaras.glb', hasPaper: false,
     printZones: [
       { key: 'art1', label: 'Arte 1 (xícaras 1 e 3)', meshNames: ['body', 'body.002'], mode: PRINT_MODE.CYLINDRICAL },
       { key: 'art2', label: 'Arte 2 (xícaras 2 e 4)', meshNames: ['body.001', 'body.003'], mode: PRINT_MODE.CYLINDRICAL },
@@ -304,7 +332,7 @@ export const MODELS = {
 
   camiseta: {
     id: 'camiseta', name: 'Camiseta', shortName: 'Camiseta', group: 'Vestuário',
-    count: 1, file: 'model-CAMISETA.obj', hasPaper: false,
+    count: 1, file: 'models/camiseta.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
@@ -313,7 +341,7 @@ export const MODELS = {
   },
   babylook: {
     id: 'babylook', name: 'Baby Look', shortName: 'Baby Look', group: 'Vestuário',
-    count: 1, file: 'model-BABYLOOK.obj', hasPaper: false,
+    count: 1, file: 'models/babylook.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
@@ -322,13 +350,13 @@ export const MODELS = {
   },
   bone: {
     id: 'bone', name: 'Boné', shortName: 'Boné', group: 'Vestuário',
-    count: 1, file: 'model-bone.obj', hasPaper: false,
+    count: 1, file: 'models/bone.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.FLAT }],
     colorParts: [{ ...body(['cap']), material: MATERIAL.FABRIC }],
   },
   chinelos: {
     id: 'chinelos', name: 'Chinelos (2 artes)', shortName: 'Chinelos', group: 'Vestuário',
-    count: 2, file: 'model-chinelos.obj', hasPaper: false,
+    count: 2, file: 'models/chinelos.glb', hasPaper: false,
     printZones: [
       { key: 'left', label: 'Chinelo Esquerdo', meshNames: ['print.001'], mode: PRINT_MODE.FLAT },
       { key: 'right', label: 'Chinelo Direito', meshNames: ['print.002'], mode: PRINT_MODE.FLAT },
@@ -340,7 +368,7 @@ export const MODELS = {
   },
   chinelosEspelhado: {
     id: 'chinelosEspelhado', name: 'Chinelos (Arte Espelhada)', shortName: 'Chinelos Esp.', group: 'Vestuário',
-    count: 2, file: 'model-chinelo-arteespelhada.obj', hasPaper: false,
+    count: 2, file: 'models/chinelo-arteespelhada.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte (espelhada nos dois pés)', meshNames: ['print.001', 'print.002'], mode: PRINT_MODE.FLAT }],
     colorParts: [
       { ...body(['flipflop']), material: MATERIAL.FOAM },
@@ -350,7 +378,7 @@ export const MODELS = {
 
   almofada: {
     id: 'almofada', name: 'Almofada', shortName: 'Almofada', group: 'Casa',
-    count: 1, file: 'model-ALMOFADA.obj', hasPaper: false,
+    count: 1, file: 'models/almofada.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
@@ -359,7 +387,7 @@ export const MODELS = {
   },
   almofadaRetangular: {
     id: 'almofadaRetangular', name: 'Almofada Retangular', shortName: 'Almofada Ret.', group: 'Casa',
-    count: 1, file: 'model-almofada-ret.obj', hasPaper: false,
+    count: 1, file: 'models/almofada-ret.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
@@ -368,7 +396,7 @@ export const MODELS = {
   },
   azulejo: {
     id: 'azulejo', name: 'Azulejo', shortName: 'Azulejo', group: 'Casa',
-    count: 1, file: 'model-AZULEJO.obj', hasPaper: false,
+    count: 1, file: 'models/azulejo.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.FLAT }],
     colorParts: [
       body(['back']),
@@ -377,8 +405,8 @@ export const MODELS = {
   },
   azulejoRetangular: {
     id: 'azulejoRetangular', name: 'Azulejo Retangular', shortName: 'Azulejo Ret.', group: 'Casa',
-    count: 1, file: 'model-azulejo-retangulo.obj', hasPaper: false,
-    hidden: true, // removido da exibição (modelo com defeito)
+    count: 1, file: 'models/azulejo-retangulo.glb', hasPaper: false,
+    cameraFit: 1.4, // peça larga: a câmera se afasta para caber inteira
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.FLAT }],
     colorParts: [
       body(['back']),
@@ -387,11 +415,11 @@ export const MODELS = {
   },
   mousepad: {
     id: 'mousepad', name: 'Mousepad', shortName: 'Mousepad', group: 'Casa',
-    count: 1, file: 'model-mousepad.obj', hasPaper: false,
-    hidden: true, // removido da exibição (modelo com defeito)
+    count: 1, file: 'models/mousepad.glb', hasPaper: false,
+    cameraFit: 1.4, // peça larga: a câmera se afasta para caber inteira
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['mousepad'], mode: PRINT_MODE.FLAT }],
     colorParts: [
-      body(),
+      body([], { material: MATERIAL.FABRIC }),
       { key: 'base', label: 'Base de Borracha', meshNames: ['mousepad_base'], material: MATERIAL.FOAM, default: '#2b2b2b' },
     ],
     fixedParts: [
@@ -401,7 +429,7 @@ export const MODELS = {
   },
   agenda: {
     id: 'agenda', name: 'Agenda', shortName: 'Agenda', group: 'Casa',
-    count: 1, file: 'model-agenda.obj', hasPaper: false,
+    count: 1, file: 'models/agenda.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Capa - Frente', meshNames: ['back'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Capa - Verso', meshNames: ['front'], mode: PRINT_MODE.FLAT },
@@ -414,7 +442,7 @@ export const MODELS = {
   },
   caixaCaneca: {
     id: 'caixaCaneca', name: 'Caixa para Caneca', shortName: 'Caixa', group: 'Casa',
-    count: 1, file: 'model-CX-CANECA.obj', hasPaper: false,
+    count: 1, file: 'models/cx-caneca.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
@@ -426,7 +454,7 @@ export const MODELS = {
   },
   chaveiroAlmofada: {
     id: 'chaveiroAlmofada', name: 'Chaveiro Almofada', shortName: 'Chaveiro', group: 'Acessórios',
-    count: 1, file: 'model-chaveiro-almofada.obj', hasPaper: false,
+    count: 1, file: 'models/chaveiro-almofada.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
@@ -436,7 +464,7 @@ export const MODELS = {
   },
   ecobag: {
     id: 'ecobag', name: 'Ecobag', shortName: 'Ecobag', group: 'Acessórios',
-    count: 1, file: 'model-ecobag.obj', hasPaper: false,
+    count: 1, file: 'models/ecobag.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
@@ -448,14 +476,13 @@ export const MODELS = {
   },
   mochilaSaco: {
     id: 'mochilaSaco', name: 'Mochila Saco', shortName: 'Mochila', group: 'Acessórios',
-    count: 1, file: 'model-mochila-saco.obj', hasPaper: false,
-    hidden: true, // removido da exibição (modelo com defeito)
+    count: 1, file: 'models/mochila-saco.glb', hasPaper: false,
     printZones: [
       { key: 'front', label: 'Frente', meshNames: ['front'], mode: PRINT_MODE.FLAT },
       { key: 'back', label: 'Verso', meshNames: ['back'], mode: PRINT_MODE.FLAT },
     ],
     colorParts: [
-      body(),
+      body([], { material: MATERIAL.FABRIC }),
       { key: 'support', label: 'Reforço', meshNames: ['support'], material: MATERIAL.PLASTIC, default: '#e5e5e5' },
       { key: 'cords', label: 'Cordão', meshNames: ['cords'], material: MATERIAL.FABRIC, default: '#e5e5e5' },
     ],
@@ -463,7 +490,7 @@ export const MODELS = {
 
   garrafa1: {
     id: 'garrafa1', name: 'Garrafa 1', shortName: 'Garrafa 1', group: 'Bebidas',
-    count: 1, file: 'model-garrafa1.obj', hasPaper: false,
+    count: 1, file: 'models/garrafa1.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       { ...body(), material: MATERIAL.PLASTIC },
@@ -472,7 +499,7 @@ export const MODELS = {
   },
   garrafa2: {
     id: 'garrafa2', name: 'Garrafa 2', shortName: 'Garrafa 2', group: 'Bebidas',
-    count: 1, file: 'model-garrafa2.obj', hasPaper: false,
+    count: 1, file: 'models/garrafa2.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       { ...body(), material: MATERIAL.PLASTIC },
@@ -482,7 +509,7 @@ export const MODELS = {
   },
   garrafinha: {
     id: 'garrafinha', name: 'Garrafa 3', shortName: 'Garrafa 3', group: 'Bebidas',
-    count: 1, file: 'model-garrafinha.obj', hasPaper: false,
+    count: 1, file: 'models/garrafinha.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       { ...body(), material: MATERIAL.PLASTIC },
@@ -491,21 +518,20 @@ export const MODELS = {
   },
   longDrinkTransparente: {
     id: 'longDrinkTransparente', name: 'Long Drink Transparente', shortName: 'Long Drink Transp.', group: 'Bebidas',
-    count: 1, file: 'model-long-drink-transparente.obj', hasPaper: false,
-    hidden: true, // removido da exibição (modelo com defeito)
+    count: 1, file: 'models/long-drink-transparente.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [{ ...body(), material: MATERIAL.GLASS }],
     glassOpacity: { key: 'body', label: 'Transparência do copo', default: 0.8 },
   },
   longDrinkBranco: {
     id: 'longDrinkBranco', name: 'Long Drink', shortName: 'Long Drink', group: 'Bebidas',
-    count: 1, file: 'model-longdrink-branco.obj', hasPaper: false,
+    count: 1, file: 'models/longdrink-branco.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [{ ...body(), material: MATERIAL.PLASTIC }],
   },
   squeezeMosquetao: {
     id: 'squeezeMosquetao', name: 'Squeeze com Mosquetão', shortName: 'Squeeze', group: 'Bebidas',
-    count: 1, file: 'model-squeeze-mosquetao.obj', hasPaper: false,
+    count: 1, file: 'models/squeeze-mosquetao.glb', hasPaper: false,
     printZones: [{ key: 'main', label: 'Arte', meshNames: ['print'], mode: PRINT_MODE.CYLINDRICAL }],
     colorParts: [
       { ...body(['bottom']), material: MATERIAL.PLASTIC },
@@ -853,6 +879,28 @@ export const MODELS = {
       { key: 'cap', label: 'Tampa', meshNames: ['cap'], material: MATERIAL.PLASTIC, default: '#1a1a1a' },
     ],
   },
+}
+
+/*
+  BORDA DA CANECA (rimBand)
+  Nas canecas sem uma peça própria de borda no arquivo 3D, a borda
+  é separada na hora pelo site (Mug.jsx → splitRim): a faixa do topo
+  (lábio da caneca e o comecinho da parede interna) ganha cor própria.
+  As Canecas Bojudas já têm a peça "edge" (Borda) no arquivo.
+*/
+const RIM_MODELS = [
+  'single', 'duo', 'trio', 'trioFrente', 'duoFrente', 'duoDiagonal', 'trioPaper', 'canecaDeitada',
+  'canecaGlitter', 'canecaCoracao', 'canecaPequena', 'canecaCasal', 'canecaColher', 'canecaConica',
+  'canecaMagica', 'duasCanecasDif', 'canecaLarga', 'canecaReta', 'xicaraCha',
+]
+
+for (const id of RIM_MODELS) {
+  const model = MODELS[id]
+  const inside = model.colorParts.find((p) => p.key === 'inside') || model.colorParts[0]
+
+  model.rimBand = true
+  // follows: enquanto a borda não for escolhida, ela acompanha a cor da parte interna (como era antes)
+  model.colorParts.push({ key: 'rim', label: 'Borda', meshNames: [], material: MATERIAL.CERAMIC, default: inside.default, follows: inside.key })
 }
 
 export const DEFAULT_MODEL_ID = 'single'

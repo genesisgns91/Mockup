@@ -175,10 +175,50 @@ export function createPaperTexture(texture) {
   return paperTexture
 }
 
-export function createColorMaterial(materialKind, hexColor, shine, extra = {}) {
+/*
+  ==========================================================
+  ACABAMENTOS METÁLICOS (Prata e Dourado)
+  Na lista de cores, cada parte pode receber uma cor comum
+  ("#rrggbb") ou um destes acabamentos, gravados pelo nome
+  ("prata" / "dourado"). O material vira metal de verdade
+  (reflete o ambiente do estúdio) em qualquer tipo de peça.
+  ==========================================================
+*/
+export const METAL_FINISHES = {
+  prata: { label: 'Prata', hex: '#d9dce1', roughness: 0.16 },
+  dourado: { label: 'Dourado', hex: '#d8ac3a', roughness: 0.2 },
+}
+
+// "prata" → { hex, metal: 'prata' } · "#ff0000" → { hex: '#ff0000', metal: null }
+export function resolvePartColor(value, fallback = '#ffffff') {
+  const v = value || fallback
+  const metal = METAL_FINISHES[v]
+
+  return metal
+    ? { hex: metal.hex, metal: v }
+    : { hex: v, metal: null }
+}
+
+export function getMetalFinishParams(metalKey, shine) {
+  const s = Math.max(0, Math.min(1, Number(shine) || 0))
+  const finish = METAL_FINISHES[metalKey]
+
+  return {
+    metalness: 1,
+    // o slider de brilho vai de metal escovado (fosco) a espelhado
+    roughness: Math.max(0.06, finish.roughness + (1 - s) * 0.28),
+    clearcoat: 0.25 + s * 0.35,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.5,
+  }
+}
+
+export function createColorMaterial(materialKind, colorValue, shine, extra = {}) {
+  const { hex, metal } = resolvePartColor(colorValue)
+
   return new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(hexColor),
-    ...getMaterialParams(materialKind, shine),
+    color: new THREE.Color(hex),
+    ...(metal ? getMetalFinishParams(metal, shine) : getMaterialParams(materialKind, shine)),
     side: THREE.DoubleSide,
     ...extra,
   })

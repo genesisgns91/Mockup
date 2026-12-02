@@ -8,7 +8,8 @@ import { useDecalTexture } from '../../hooks/useDecalTexture.js'
 import { PRINT_MODE, getModel } from '../../config/models.js'
 import { TARGET_HEIGHT, NEEDS_NORMAL_FIX, modelUrl, baseName, isLooseSheetName } from './constants.js'
 import { isGltfFile, configureGltfLoader, getBakedGltfScene } from './gltfModel.js'
-import { getMaterialParams, getPrintMaterialParams, getPaperMaterialParams, createPaperTexture, createColorMaterial, createGlitterTexture } from './materials.js'
+import { getMaterialParams, getPrintMaterialParams, getPaperMaterialParams, createPaperTexture, createColorMaterial, createGlitterTexture, resolvePartColor, getMetalFinishParams } from './materials.js'
+import { planRim, splitRim } from './rim.js'
 
 
 /*
@@ -193,9 +194,10 @@ export function Mug({
   const bodyColorPart =
     config.colorParts[0]
 
-  const bodyColorHex =
-    partColors[bodyColorPart.key] ||
+  const bodyColorHex = resolvePartColor(
+    partColors[bodyColorPart.key],
     bodyColorPart.default
+  ).hex
 
 
   const handleZoneTexture = useMemo(() => {
@@ -300,7 +302,7 @@ export function Mug({
         part.key,
         createColorMaterial(
           part.material,
-          partColors[part.key] || part.default,
+          partColors[part.key] || (part.follows && partColors[part.follows]) || part.default,
           mugShine
         )
       )
@@ -344,12 +346,13 @@ export function Mug({
     let glitterTexture = null
 
     if (config.glitterBand) {
-      const glitterColorHex =
-        partColors[config.glitterBand.colorKey] ||
+      const glitterColorHex = resolvePartColor(
+        partColors[config.glitterBand.colorKey],
         config.colorParts.find(
           (p) => p.key === config.glitterBand.colorKey
         )?.default ||
         '#d4af37'
+      ).hex
 
       glitterTexture =
         createGlitterTexture(glitterColorHex)
@@ -369,6 +372,38 @@ export function Mug({
 
     const nextMeasurements = {}
     const measuredZones = new Set()
+
+    /*
+      BORDA (rimBand): mede o topo de cada caneca e marca as peças
+      que recebem a faixa da borda — ver rim.js.
+    */
+    let rimPlan = null
+
+    if (config.rimBand && colorMaterials.has('rim')) {
+      const handleNames = new Set(
+        (config.colorParts.find((p) => p.key === 'handle')?.meshNames) || []
+      )
+      const fixedNames = new Set((config.fixedParts || []).flatMap((p) => p.meshNames))
+      const glitterNames = new Set(config.glitterBand?.meshNames || [])
+      const list = []
+
+      group.traverse((child) => {
+        if (!child.isMesh) return
+
+        const geometry = child.userData.baseGeometry || child.geometry
+        const name = baseName(child.name)
+
+        if (name === 'pivot' || child.name === 'decal' || isLooseSheetName(name)) return
+
+        const isPrint = config.printZones.some((z) => z.meshNames.includes(child.name))
+        const rim = !isPrint && !handleNames.has(name) && !fixedNames.has(name) && !glitterNames.has(name)
+
+        list.push({ mesh: { geometry, ref: child }, rim })
+      })
+
+      rimPlan = new Map()
+      planRim(list).forEach((yMin, m) => rimPlan.set(m.ref, yMin))
+    }
 
     group.traverse((child) => {
       if (!child.isMesh) return
@@ -546,9 +581,38 @@ export function Mug({
       const colorKey = colorPart ? colorPart.key : 'body'
 
       child.visible = true
-      child.material = lining.has(name)
+
+      const material = lining.has(name)
         ? getLiningMaterial(colorKey)
         : colorMaterials.get(colorKey)
+
+      // borda: a mesma peça com 2 materiais (resto da peça + faixa do topo)
+      if (rimPlan && rimPlan.has(child)) {
+        const yMin = rimPlan.get(child)
+
+        if (!child.userData.baseGeometry) child.userData.baseGeometry = child.geometry
+
+        if (child.userData.rimYMin !== yMin) {
+          const split = splitRim(child.userData.baseGeometry, yMin)
+
+          if (child.geometry !== child.userData.baseGeometry) child.geometry.dispose()
+          child.geometry = split || child.userData.baseGeometry
+          child.userData.rimYMin = split ? yMin : null
+        }
+
+        child.material = child.userData.rimYMin != null
+          ? [material, colorMaterials.get('rim')]
+          : material
+        return
+      }
+
+      if (child.userData.baseGeometry && child.geometry !== child.userData.baseGeometry) {
+        child.geometry.dispose()
+        child.geometry = child.userData.baseGeometry
+        child.userData.rimYMin = null
+      }
+
+      child.material = material
     })
 
     setMeasurements((prev) => {
@@ -676,9 +740,22 @@ export function Mug({
       fracos). Por isso a arte simula a transparência com opacidade
       simples — visualmente também fica "ver através", só que leve.
     */
+    /*
+      Corpo prata/dourado: a área da arte também fica metalizada (como as
+      canecas metalizadas reais) — senão o corpo apareceria só "amarelo"
+      ou "cinza" onde a arte cobre a caneca. Metal um pouco menor que o do
+      corpo, para a arte continuar legível.
+    */
+    const bodyMetal = resolvePartColor(
+      partColors[bodyColorPart.key],
+      bodyColorPart.default
+    ).metal
+
     const printParams = config.glassOpacity
       ? { ...getMaterialParams(printMaterialKind, mugShine), transmission: 0 }
-      : getPrintMaterialParams(printMaterialKind, mugShine)
+      : bodyMetal
+        ? { ...getMetalFinishParams(bodyMetal, mugShine), metalness: 0.75 }
+        : getPrintMaterialParams(printMaterialKind, mugShine)
 
     const opacityAmount = config.glassOpacity
       ? Math.max(
@@ -744,13 +821,11 @@ export function Mug({
     const magicOverlays = []
 
     const bodyBlackMaterial = config.magicAnimation
-      ? new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(
-            partColors[bodyColorPart.key] || bodyColorPart.default
-          ),
-          ...getMaterialParams(bodyColorPart.material, mugShine),
-          side: THREE.DoubleSide,
-        })
+      ? createColorMaterial(
+          bodyColorPart.material,
+          partColors[bodyColorPart.key] || bodyColorPart.default,
+          mugShine
+        )
       : null
 
     group.traverse((child) => {

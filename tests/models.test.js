@@ -41,14 +41,14 @@ describe('catálogo de modelos', () => {
     }
   })
 
-  it('os modelos com defeito estão ocultos da lista', () => {
-    for (const id of ['azulejoRetangular', 'mousepad', 'mochilaSaco', 'longDrinkTransparente']) {
-      expect(MODELS[id].hidden, id).toBe(true)
-    }
-
+  it('os modelos que estavam com defeito voltaram para a lista', () => {
     const listed = getModelsByGroup().flatMap((g) => g.items.map((m) => m.id))
 
-    expect(listed).not.toContain('mousepad')
+    for (const id of ['azulejoRetangular', 'mousepad', 'mochilaSaco', 'longDrinkTransparente', 'duasCanecasDif']) {
+      expect(MODELS[id].hidden, id).toBeFalsy()
+      expect(listed, id).toContain(id)
+    }
+
     expect(listed).toContain(DEFAULT_MODEL_ID)
   })
 
@@ -70,10 +70,13 @@ describe('catálogo de modelos', () => {
       expect(json.animations, `${model.id}: animações não removidas`).toBeUndefined()
 
       const names = new Set(json.nodes.filter((n) => n.mesh !== undefined).map((n) => n.name))
+      // as partes de cor usam o nome sem o sufixo de cópia ("flipflop" vale para "flipflop.001")
+      const baseNames = new Set([...names].map((n) => n.replace(/\.\d+$/, '')))
 
       for (const name of names) {
-        // o leitor de .glb do three.js remove pontos/espaços dos nomes
-        expect(/[.\s]/.test(name), `${model.id}: "${name}"`).toBe(false)
+        // o leitor de .glb do three.js remove pontos/espaços dos nomes; só o sufixo de cópia
+        // ("print.001") é aceito, porque o site recupera esse nome (gltfModel.js)
+        expect(/\s/.test(name) || /\.(?!\d+$)/.test(name), `${model.id}: "${name}"`).toBe(false)
       }
 
       const referenced = [
@@ -84,7 +87,7 @@ describe('catálogo de modelos', () => {
       ]
 
       for (const name of referenced) {
-        expect(names.has(name), `${model.id}: peça "${name}" não existe em ${model.file}`).toBe(true)
+        expect(names.has(name) || baseNames.has(name), `${model.id}: peça "${name}" não existe em ${model.file}`).toBe(true)
       }
     }
   })

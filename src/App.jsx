@@ -291,7 +291,7 @@ export default function App() {
     const initial = {}
 
     for (const part of getModel(savedModelId).colorParts) {
-      initial[part.key] = part.default
+      if (!part.follows) initial[part.key] = part.default
     }
 
     return { ...initial, ...(saved?.partColors || {}) }
@@ -364,7 +364,7 @@ export default function App() {
       const next = { ...colors }
 
       for (const part of config.colorParts) {
-        if (next[part.key] === undefined) {
+        if (next[part.key] === undefined && !part.follows) {
           changed = true
           next[part.key] = part.default
         }

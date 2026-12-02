@@ -1,4 +1,5 @@
 import { TabSection } from './Section.jsx'
+import { METAL_FINISHES } from '../scene/materials.js'
 
 
 export function ColorsPane({
@@ -28,36 +29,56 @@ export function ColorsPane({
 
     <div className="color-list">
 
-      {activeModel.colorParts.map((part) => (
+      {activeModel.colorParts.map((part) => {
+        // a Borda acompanha a Parte interna até receber uma cor própria
+        const value = partColors[part.key] || (part.follows && partColors[part.follows]) || part.default
+        const metal = METAL_FINISHES[value]
+        const setValue = (v) =>
+          setPartColors((c) => ({
+            ...c,
+            [part.key]: v,
+          }))
 
-        <label className="color-row" key={part.key}>
-
-          <span>
-            {part.label}
-          </span>
-
-          <div className="color-input">
-
-            <input
-              type="color"
-              value={partColors[part.key] || part.default}
-              onChange={(e) =>
-                setPartColors((c) => ({
-                  ...c,
-                  [part.key]: e.target.value,
-                }))
-              }
-            />
+        return (
+          <div className="color-row" key={part.key}>
 
             <span>
-              {(partColors[part.key] || part.default).toUpperCase()}
+              {part.label}
             </span>
 
+            <div className="color-input">
+
+              {/* acabamento metálico: prata ou dourado (clique de novo volta à cor comum) */}
+              <div className="metal-chips" role="group" aria-label={`Acabamento metálico — ${part.label}`}>
+                {Object.entries(METAL_FINISHES).map(([key, finish]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`metal-chip metal-${key}${value === key ? ' active' : ''}`}
+                    title={finish.label}
+                    aria-label={`${finish.label} — ${part.label}`}
+                    aria-pressed={value === key}
+                    onClick={() => setValue(value === key ? (METAL_FINISHES[part.default] ? '#ffffff' : part.default) : key)}
+                  />
+                ))}
+              </div>
+
+              <input
+                type="color"
+                aria-label={`Cor — ${part.label}`}
+                value={metal ? metal.hex : value}
+                onChange={(e) => setValue(e.target.value)}
+              />
+
+              <span>
+                {metal ? metal.label : value.toUpperCase()}
+              </span>
+
+            </div>
+
           </div>
-
-        </label>
-
-      ))}
+        )
+      })}
 
     </div>
 

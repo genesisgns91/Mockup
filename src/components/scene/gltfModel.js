@@ -86,7 +86,14 @@ function bakeScene(scene) {
     geometry.computeBoundingSphere()
 
     const mesh = new THREE.Mesh(geometry, child.material)
-    mesh.name = child.name
+    /*
+      O leitor de .glb do three.js tira o ponto dos nomes ("print.001" vira
+      "print001"), mas guarda o nome original em userData.name. Os modelos
+      convertidos de .obj com várias cópias da mesma peça (kits de canecas,
+      chinelos...) precisam do nome original — ver models.js.
+    */
+    const original = child.userData.name
+    mesh.name = original && /^[^.\s]+\.\d+$/.test(original) ? original : child.name
     baked.add(mesh)
   })
 
