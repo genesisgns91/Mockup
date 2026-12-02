@@ -6,6 +6,7 @@ import { conta, useConta } from './conta.js'
 */
 
 const MOCKUP_2D_URL = 'https://genesisgns91.github.io/Mockup-2D/'
+const LOJA_URL = 'https://genesisgns91.github.io/Almatie/'
 
 function UserIcon({ size = 18 }) {
   return (
@@ -36,6 +37,25 @@ export default function ContaButton({ variant = 'desktop' }) {
       <UserIcon size={variant === 'mobile' ? 19 : 17} />
       {variant !== 'mobile' && <span>{rotulo}</span>}
     </button>
+  )
+}
+
+/* link para a loja de artes Almatiê Art */
+export function LinkLoja() {
+  return (
+    <a
+      className="link-2d link-loja"
+      href={LOJA_URL}
+      target="_blank"
+      rel="noopener"
+      title="Almatiê Art: loja de artes digitais para personalizar"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z" />
+        <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+      </svg>
+      <span>Loja de artes</span>
+    </a>
   )
 }
 

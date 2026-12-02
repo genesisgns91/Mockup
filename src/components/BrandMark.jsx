@@ -47,8 +47,8 @@ export default function BrandLink({ href, variant = 'desktop' }) {
     href,
     target: '_blank',
     rel: 'noopener noreferrer',
-    title: 'Ir para o site Almatiê',
-    'aria-label': 'Ir para o site Almatiê (abre em nova aba)',
+    title: 'Almatiê Art — loja de artes',
+    'aria-label': 'Abrir a loja de artes Almatiê Art (nova aba)',
   }
 
   if (variant === 'mobile') {

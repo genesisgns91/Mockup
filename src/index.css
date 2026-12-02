@@ -11064,3 +11064,6 @@ select:focus-visible {
   .m-topbar-actions:has(.conta-btn-mobile) > .conta-btn-mobile,
   .m-topbar-actions:has(.conta-btn-mobile) > a { width: 38px; height: 38px; }
 }
+
+.link-loja { gap: 6px; }
+@media (max-width: 1280px) { .link-loja span { display: none; } .link-loja { padding: 0 10px; } }
