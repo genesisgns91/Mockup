@@ -18,6 +18,7 @@ import {
 } from './presets.js'
 import { planSheet, placeArts, effectiveDpi, aspectMismatch } from './layout.js'
 import { exportSheetPdf, exportSheetPng, saveBlob } from './exporter.js'
+import { liberarGabarito } from '../conta/conta.js'
 
 /*
   ==========================================================
@@ -363,13 +364,17 @@ export function useSheetState() {
         return
       }
 
+      /* plano da conta (Mockup 2D): limite de downloads e marca d'água */
+      const liberados = await liberarGabarito(plan.page, items)
+      if (!liberados) return
+
       setBusy(format)
       setProgress(0)
 
       try {
         const common = {
           page: plan.page,
-          items,
+          items: liberados,
           dpi: settings.dpi,
           mirror: settings.mirror,
           fit: settings.fit,

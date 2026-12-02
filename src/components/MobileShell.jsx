@@ -9,6 +9,7 @@ import {
 } from './ModelPicker.jsx'
 import { getModel } from '../config/models.js'
 import BrandLink from './BrandMark.jsx'
+import ContaButton from '../conta/ContaButton.jsx'
 import { Icon } from './Icons.jsx'
 import { useSheetDrag, vibrate } from '../hooks/useSheetDrag.js'
 import { ViewSizeSwitch, QuickActions } from './StageControls.jsx'
@@ -277,6 +278,8 @@ export default function MobileShell({
               <QuickActions {...exportProps} />
             </>
           )}
+
+          <ContaButton variant="mobile" />
 
           <BrandLink href={almatieUrl} variant="mobile" />
 

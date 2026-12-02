@@ -3,6 +3,7 @@ import { clamp01, clampZoom, getImageLayout } from '../utils/exportLayout.js'
 import { getModel } from '../config/models.js'
 import { DEFAULT_STAGE, backgroundCss, blurPixels } from '../utils/stage.js'
 import { PositionPad } from './PositionPad.jsx'
+import { marcarPreview } from '../conta/conta.js'
 
 /*
   A cena 3D (Three.js) é a parte mais pesada do site: é carregada
@@ -591,6 +592,22 @@ export default function Viewport({
 
     return () => ro.disconnect()
   }, [aspect])
+
+  /* marca d'água por cima da pré-visualização (só para quem tem marca no plano) */
+  useEffect(() => {
+    const frame = areaRef.current?.querySelector('.viewport-frame')
+    if (!frame) return undefined
+
+    let off = marcarPreview(frame)
+    const liga = () => { off(); off = marcarPreview(frame) }
+
+    window.addEventListener('almatie-conta', liga)
+
+    return () => {
+      window.removeEventListener('almatie-conta', liga)
+      off()
+    }
+  }, [])
 
   const framed = Boolean(aspect && frameSize)
   const hasBgImage = background.type === 'image' && background.image

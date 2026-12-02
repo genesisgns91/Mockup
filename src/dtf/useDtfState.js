@@ -6,6 +6,7 @@ import { putBlob, getBlob, deleteBlob } from '../utils/persistence.js'
 import { PAPERS } from '../sheet/presets.js'
 import { bakeFree } from '../sheet/bake.js'
 import { exportSheetPdf, exportSheetPng, saveBlob } from '../sheet/exporter.js'
+import { liberarGabarito } from '../conta/conta.js'
 import {
   LOW_DPI,
   aabb,
@@ -628,7 +629,11 @@ export function useDtfState() {
             bake: (pw, ph, dpi) => bakeFree(o.img, o, dpi, pw, ph),
           }))
 
-        const common = { page, items, dpi: settings.dpi }
+        /* plano da conta (Mockup 2D): limite de downloads e marca d'água */
+        const liberados = await liberarGabarito(page, items)
+        if (!liberados) return
+
+        const common = { page, items: liberados, dpi: settings.dpi }
 
         const blob =
           format === 'pdf'

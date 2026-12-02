@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MODELS, MODEL_GROUPS } from '../config/models.js'
+import { modeloPremium, useConta } from '../conta/conta.js'
 
 
 export function thumbUrl(id) {
@@ -58,6 +59,7 @@ export function ModelBrowser({
   const [group, setGroup] = useState(initialGroup)
   const [query, setQuery] = useState('')
   const searchRef = useRef(null)
+  useConta() // redesenha os ★ premium quando o plano muda
 
   useEffect(() => {
     if (autoFocus) searchRef.current?.focus({ preventScroll: true })
@@ -171,6 +173,10 @@ export function ModelBrowser({
 
                     {active && (
                       <span className="model-tile-check" aria-hidden="true">✓</span>
+                    )}
+
+                    {modeloPremium(model.id) && (
+                      <span className="model-tile-premium" title="Modelo premium (planos pagos)">★</span>
                     )}
                   </span>
 

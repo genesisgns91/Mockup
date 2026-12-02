@@ -1,6 +1,7 @@
 import BrandLink from './BrandMark.jsx'
 import { Icon } from './Icons.jsx'
 import { ALMATIE_URL } from '../config/links.js'
+import ContaButton, { Link2D } from '../conta/ContaButton.jsx'
 
 /*
   ==========================================================
@@ -69,6 +70,8 @@ export default function SiteHeader({ section, onSection, subtitle, children }) {
 
       <div className="header-right">
         {children}
+        <Link2D />
+        <ContaButton />
       </div>
 
     </header>

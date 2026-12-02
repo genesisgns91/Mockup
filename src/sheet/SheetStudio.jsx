@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import SiteHeader from '../components/SiteHeader.jsx'
+import ContaButton from '../conta/ContaButton.jsx'
 import { Icon } from '../components/Icons.jsx'
 import { useSheetDrag, vibrate } from '../hooks/useSheetDrag.js'
 import SheetPreview from './SheetPreview.jsx'
@@ -327,6 +328,8 @@ function MobileSheet({ sheet, mode, onMode, onSection }) {
         <ModeSwitch mode={mode} onMode={onMode} />
 
         <div className="m-topbar-actions">
+          <ContaButton variant="mobile" />
+
           <button
             type="button"
             className="m-save-btn"

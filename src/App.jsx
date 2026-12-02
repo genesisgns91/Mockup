@@ -35,6 +35,7 @@ import {
 import { Icon } from './components/Icons.jsx'
 
 import { ALMATIE_URL } from './config/links.js'
+import { autorizar, exigeMarca, marcarImagem, modeloPremium } from './conta/conta.js'
 
 
 function downloadBlob(blob, filename) {
@@ -1107,11 +1108,16 @@ const [videoEffect, setVideoEffect] =
             cropOffsetYFrac,
           })
 
-        setPreviewModal({
-          type: 'image',
-          url: dataUrl,
-          filename: buildFileName(imageFormat === 'jpeg' ? 'jpg' : imageFormat),
-        })
+        const filename = buildFileName(imageFormat === 'jpeg' ? 'jpg' : imageFormat)
+
+        /* plano com marca d'água: a prévia já mostra a imagem marcada (é o que será baixado) */
+        if (exigeMarca()) {
+          marcarImagem(dataUrl)
+            .then((url) => setPreviewModal({ type: 'image', url, filename, marcada: true }))
+            .catch(() => setPreviewModal({ type: 'image', url: dataUrl, filename }))
+        } else {
+          setPreviewModal({ type: 'image', url: dataUrl, filename })
+        }
       } catch {
         setExportError('Não foi possível gerar a imagem. Tente novamente.')
         toast.error('Não foi possível gerar a imagem.')
@@ -1122,13 +1128,17 @@ const [videoEffect, setVideoEffect] =
   }
 
 
-  const handleRecord = () => {
+  const handleRecord = async () => {
     if (
       !apiRef.current ||
       isRecording
     ) {
       return
     }
+
+    /* plano da conta: vídeos e modelos premium (só confere aqui; o download conta ao salvar) */
+    const plano = await autorizar({ tipo: 'video', premium: modeloPremium(modelId), contar: false })
+    if (!plano.ok) return
   
     setExportError(null)
     setIsRecording(true)
@@ -1226,7 +1236,7 @@ const [videoEffect, setVideoEffect] =
 
   const handleClosePreview = () => {
     if (
-      previewModal?.type === 'video' &&
+      (previewModal?.type === 'video' || previewModal?.marcada) &&
       previewModal.url
     ) {
       URL.revokeObjectURL(previewModal.url)
@@ -1236,13 +1246,26 @@ const [videoEffect, setVideoEffect] =
   }
 
 
-  const handleConfirmDownload = () => {
+  const handleConfirmDownload = async () => {
     if (!previewModal) return
+
+    /* plano da conta (o mesmo do Mockup 2D): limite de downloads, modelos premium, vídeo e marca d'água */
+    const plano = await autorizar({
+      tipo: previewModal.type === 'video' ? 'video' : 'imagem',
+      premium: modeloPremium(modelId),
+    })
+    if (!plano.ok) return
 
     if (previewModal.type === 'image') {
 
+      let href = previewModal.url
+
+      if (plano.marca && !previewModal.marcada) {
+        try { href = await marcarImagem(previewModal.url) } catch { /* segue sem marca */ }
+      }
+
       const a = document.createElement('a')
-      a.href = previewModal.url
+      a.href = href
       a.download = previewModal.filename
 
       document.body.appendChild(a)

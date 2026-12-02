@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import SiteHeader from '../components/SiteHeader.jsx'
+import ContaButton from '../conta/ContaButton.jsx'
 import { Icon } from '../components/Icons.jsx'
 import { useSheetDrag, vibrate } from '../hooks/useSheetDrag.js'
 import ModeSwitch from '../sheet/ModeSwitch.jsx'
@@ -425,6 +426,8 @@ function MobileDtf({ dtf, mode, onMode, onSection }) {
         <ModeSwitch mode={mode} onMode={onMode} />
 
         <div className="m-topbar-actions">
+          <ContaButton variant="mobile" />
+
 
           <button
             type="button"

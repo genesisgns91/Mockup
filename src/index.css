@@ -10985,3 +10985,82 @@ select:focus-visible {
 .tab-pane {
   padding-top: 4px !important;
 }
+
+/* ==========================================================
+   CONTA E ASSINATURA (mesma conta do Mockup 2D)
+   A janela de login/planos e os avisos têm estilo próprio (js/conta.js do 2D).
+   ========================================================== */
+.conta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.conta-btn:hover { color: var(--primary); border-color: var(--primary); }
+.conta-btn:active { transform: scale(0.95); }
+.conta-btn.logado { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+.conta-btn-mobile {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  justify-content: center;
+  border-color: var(--m-glass-border, var(--border));
+  background: var(--m-glass, #fff);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  color: var(--text);
+  box-shadow: 0 4px 14px -4px rgba(27, 18, 48, 0.25);
+}
+.conta-btn-mobile.logado { color: var(--primary); }
+
+.link-2d {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.link-2d:hover { color: var(--primary); border-color: var(--primary); }
+
+.model-tile-premium {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f6b500;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* celular: com o botão da conta, a barra superior fica um pouco mais compacta
+   para o nome do modelo continuar legível */
+@media (max-width: 480px) {
+  .m-topbar-actions:has(.conta-btn-mobile) { gap: 5px; }
+  .m-topbar-actions:has(.conta-btn-mobile) > .m-icon-btn,
+  .m-topbar-actions:has(.conta-btn-mobile) > .conta-btn-mobile,
+  .m-topbar-actions:has(.conta-btn-mobile) > a { width: 38px; height: 38px; }
+}
