@@ -51,8 +51,17 @@ export async function autorizar(opcoes) {
   return C.autorizar(opcoes)
 }
 
-/* o modelo está marcado como ★ premium no admin (e quem está usando não tem o plano)? */
-export const modeloPremium = (id) => Boolean(conta()?.premium3d(id))
+/* nível do modelo marcado no admin: 0 livre · 1 PRO · 2 ★ Premium
+   (0 quando as cobranças estão desligadas ou para a conta de administrador) */
+export function modeloNivel(id) {
+  const C = conta()
+  if (!C) return 0
+  if (C.nivel3d) return C.nivel3d(id)
+  return C.premium3d?.(id) ? 2 : 0
+}
+
+/* o modelo é PRO ou Premium? */
+export const modeloPremium = (id) => modeloNivel(id) > 0
 
 /* quem está usando recebe marca d'água nos arquivos? (pré-visualização) */
 export const exigeMarca = () => Boolean(conta()?.estado().marca)

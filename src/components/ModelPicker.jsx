@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MODELS, MODEL_GROUPS } from '../config/models.js'
-import { modeloPremium, useConta } from '../conta/conta.js'
+import { modeloNivel, useConta } from '../conta/conta.js'
 
 
 export function thumbUrl(id) {
@@ -175,8 +175,12 @@ export function ModelBrowser({
                       <span className="model-tile-check" aria-hidden="true">✓</span>
                     )}
 
-                    {modeloPremium(model.id) && (
-                      <span className="model-tile-premium" title="Modelo premium (planos pagos)">★</span>
+                    {modeloNivel(model.id) === 1 && (
+                      <span className="model-tile-premium pro" title="Modelo PRO">PRO</span>
+                    )}
+
+                    {modeloNivel(model.id) === 2 && (
+                      <span className="model-tile-premium" title="Modelo ★ Premium">★</span>
                     )}
                   </span>
 

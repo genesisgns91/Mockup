@@ -35,7 +35,7 @@ import {
 import { Icon } from './components/Icons.jsx'
 
 import { ALMATIE_URL } from './config/links.js'
-import { autorizar, exigeMarca, marcarImagem, modeloPremium } from './conta/conta.js'
+import { autorizar, exigeMarca, marcarImagem, modeloNivel } from './conta/conta.js'
 
 
 function downloadBlob(blob, filename) {
@@ -1137,7 +1137,7 @@ const [videoEffect, setVideoEffect] =
     }
 
     /* plano da conta: vídeos e modelos premium (só confere aqui; o download conta ao salvar) */
-    const plano = await autorizar({ tipo: 'video', premium: modeloPremium(modelId), contar: false })
+    const plano = await autorizar({ tipo: 'video', nivel: modeloNivel(modelId), contar: false })
     if (!plano.ok) return
   
     setExportError(null)
@@ -1252,7 +1252,7 @@ const [videoEffect, setVideoEffect] =
     /* plano da conta (o mesmo do Mockup 2D): limite de downloads, modelos premium, vídeo e marca d'água */
     const plano = await autorizar({
       tipo: previewModal.type === 'video' ? 'video' : 'imagem',
-      premium: modeloPremium(modelId),
+      nivel: modeloNivel(modelId),
     })
     if (!plano.ok) return
 

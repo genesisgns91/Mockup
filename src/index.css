@@ -11067,3 +11067,13 @@ select:focus-visible {
 
 .link-loja { gap: 6px; }
 @media (max-width: 1280px) { .link-loja span { display: none; } .link-loja { padding: 0 10px; } }
+
+.model-tile-premium.pro {
+  width: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7b4bb3, #4f2a86);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}

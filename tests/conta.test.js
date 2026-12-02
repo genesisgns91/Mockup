@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { autorizar, exigeMarca, liberarGabarito, modeloPremium } from '../src/conta/conta.js'
+import { autorizar, exigeMarca, liberarGabarito, modeloNivel, modeloPremium } from '../src/conta/conta.js'
 
 /*
   A conta vem de um arquivo do Mockup 2D (window.AlmatieConta).
@@ -28,6 +28,7 @@ describe('conta compartilhada com o Mockup 2D', () => {
       marcaParaFolha: vi.fn(() => marca),
       estado: () => ({ marca: true }),
       premium3d: (id) => id === 'trio',
+      nivel3d: (id) => ({ trio: 2, duo: 1 }[id] || 0),
     }
 
     const r = await liberarGabarito(page, items)
@@ -37,6 +38,9 @@ describe('conta compartilhada com o Mockup 2D', () => {
     expect(r).toEqual([...items, marca])
     expect(modeloPremium('trio')).toBe(true)
     expect(modeloPremium('single')).toBe(false)
+    expect(modeloNivel('duo')).toBe(1)
+    expect(modeloNivel('trio')).toBe(2)
+    expect(modeloNivel('single')).toBe(0)
     expect(exigeMarca()).toBe(true)
   })
 
