@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
-import { planRim, splitRim } from '../src/components/scene/rim.js'
+import { planRim, splitRim, addOutsideRim, RIM_OUTSIDE_MM } from '../src/components/scene/rim.js'
 import { resolvePartColor, METAL_FINISHES } from '../src/components/scene/materials.js'
 import { MODELS } from '../src/config/models.js'
 
@@ -62,5 +62,26 @@ describe('cores metálicas', () => {
     expect(resolvePartColor('prata').metal).toBe('prata')
     expect(resolvePartColor('#ff0000')).toEqual({ hex: '#ff0000', metal: null })
     expect(resolvePartColor(undefined, '#123456').hex).toBe('#123456')
+  })
+})
+
+describe('borda por fora', () => {
+  it('troca a cor (e o metal) só acima da altura da faixa, no shader da área impressa', () => {
+    const mat = new THREE.MeshPhysicalMaterial()
+    addOutsideRim(mat, { hex: '#d8ac3a', metal: 'dourado' }, 0.5, 18.5)
+
+    const shader = {
+      uniforms: {},
+      vertexShader: THREE.ShaderLib.physical.vertexShader,
+      fragmentShader: THREE.ShaderLib.physical.fragmentShader,
+    }
+    mat.onBeforeCompile(shader)
+
+    expect(shader.uniforms.uRimY.value).toBe(18.5)
+    expect(shader.uniforms.uRimMetal.value).toBe(1)
+    expect(shader.vertexShader).toContain('vRimY = position.y;')
+    expect(shader.fragmentShader).toContain('step(uRimY, vRimY)')
+    expect(shader.fragmentShader).toContain('metalnessFactor = mix(')
+    expect(RIM_OUTSIDE_MM).toBe(3)
   })
 })

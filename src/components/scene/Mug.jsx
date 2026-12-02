@@ -9,7 +9,7 @@ import { PRINT_MODE, getModel } from '../../config/models.js'
 import { TARGET_HEIGHT, NEEDS_NORMAL_FIX, modelUrl, baseName, isLooseSheetName } from './constants.js'
 import { isGltfFile, configureGltfLoader, getBakedGltfScene } from './gltfModel.js'
 import { getMaterialParams, getPrintMaterialParams, getPaperMaterialParams, createPaperTexture, createColorMaterial, createGlitterTexture, resolvePartColor, getMetalFinishParams } from './materials.js'
-import { planRim, splitRim } from './rim.js'
+import { planRim, splitRim, addOutsideRim, RIM_OUTSIDE_MM } from './rim.js'
 
 
 /*
@@ -694,6 +694,11 @@ export function Mug({
     textura pronta (ou o aviso de largura excedida) pro estado
     zoneTextures assim que estiver disponível.
   */
+  // a altura real da caneca (mm) de cada zona muda a espessura da borda por fora
+  const rimHeightsKey = config.printZones
+    .map((z) => artZones[z.key]?.mugRealHeightMM || 95)
+    .join(',')
+
   const zoneNodes = config.printZones.map((zone) => (
     <ZoneTexture
       key={zone.key}
@@ -765,6 +770,27 @@ export function Mug({
       : null
 
     const zoneMaterials = new Map()
+    const rimOutside =
+      config.rimBand && partColors.rim
+        ? resolvePartColor(partColors.rim)
+        : null
+
+    // altura (unidades do modelo) a partir da qual a área impressa vira borda
+    const rimYFor = (zone) => {
+      let top = -Infinity
+      let bottom = Infinity
+
+      group.traverse((child) => {
+        if (!child.isMesh || !zone.meshNames.includes(child.name)) return
+        const geometry = child.userData.baseGeometry || child.geometry
+        if (!geometry.boundingBox) geometry.computeBoundingBox()
+        top = Math.max(top, geometry.boundingBox.max.y)
+        bottom = Math.min(bottom, geometry.boundingBox.min.y)
+      })
+
+      const realHeight = artZones[zone.key]?.mugRealHeightMM || 95
+      return top - (RIM_OUTSIDE_MM * (top - bottom)) / realHeight
+    }
 
     for (const zone of config.printZones) {
       const entry = zoneTextures[zone.key]
@@ -780,6 +806,16 @@ export function Mug({
       if (opacityAmount !== null) {
         mat.transparent = true
         mat.opacity = Math.max(0.35, 1 - opacityAmount * 0.85)
+      }
+
+      /*
+        BORDA POR FORA: com uma cor escolhida para a Borda, a faixa desce
+        RIM_OUTSIDE_MM pelo lado de fora (por cima da arte). Feito pela
+        altura da peça, não pela UV — assim vale também para a caneca
+        cônica, cuja arte é "desenrolada" em leque.
+      */
+      if (rimOutside && zone.mode === PRINT_MODE.CYLINDRICAL) {
+        addOutsideRim(mat, rimOutside, mugShine, rimYFor(zone))
       }
 
       zoneMaterials.set(zone.key, mat)
@@ -905,6 +941,7 @@ export function Mug({
     bodyColorPart,
     partColors,
     glassOpacity,
+    rimHeightsKey,
   ])
 
 

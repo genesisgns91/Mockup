@@ -21,6 +21,9 @@ import * as THREE from 'three'
 
 export const RIM_FRACTION = 0.035
 
+// por fora, a borda desce 3 mm a partir do topo da área impressa (ver Mug.jsx → ZoneTexture)
+export const RIM_OUTSIDE_MM = 3
+
 const box3 = (geometry) => {
   if (!geometry.boundingBox) geometry.computeBoundingBox()
   return geometry.boundingBox
@@ -116,4 +119,50 @@ export function splitRim(geometry, yMin) {
   out.addGroup(rest.length * 3, rim.length * 3, 1)
 
   return out
+}
+
+/*
+  Faixa da borda por fora, na área impressa: a partir da altura "yMin"
+  (coordenada da própria malha), o material troca a cor da arte pela cor
+  da borda — e, se for prata/dourado, vira metal nessa faixa.
+  rim: { hex, metal } (ver resolvePartColor em materials.js).
+*/
+export function addOutsideRim(material, rim, shine, yMin) {
+  const s = Math.max(0, Math.min(1, Number(shine) || 0))
+  const uniforms = {
+    uRimY: { value: yMin },
+    uRimColor: { value: new THREE.Color(rim.hex) },
+    uRimMetal: { value: rim.metal ? 1 : 0 },
+    uRimRough: { value: rim.metal ? Math.max(0.06, 0.18 + (1 - s) * 0.28) : -1 },
+  }
+
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vRimY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRimY = position.y;')
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying float vRimY;\nuniform float uRimY;\nuniform vec3 uRimColor;\nuniform float uRimMetal;\nuniform float uRimRough;'
+      )
+      .replace(
+        '#include <map_fragment>',
+        '#include <map_fragment>\nfloat rimMask = step(uRimY, vRimY);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uRimColor, rimMask);'
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, uRimMetal > 0.5 ? 1.0 : metalnessFactor, rimMask);'
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nif (uRimRough >= 0.0) roughnessFactor = mix(roughnessFactor, uRimRough, rimMask);'
+      )
+  }
+
+  // programa próprio (com a faixa), separado dos materiais comuns
+  material.customProgramCacheKey = () => 'rim-outside'
+  material.needsUpdate = true
 }
