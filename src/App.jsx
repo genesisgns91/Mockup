@@ -36,7 +36,7 @@ import { Icon } from './components/Icons.jsx'
 
 import { ALMATIE_URL } from './config/links.js'
 import { autorizar, conta, exigeMarca, marcarImagem, modeloNivel } from './conta/conta.js'
-import MassaModal from './components/MassaModal.jsx'
+import MassaModal, { montarPares } from './components/MassaModal.jsx'
 import { buildZip, slug } from './utils/zip.js'
 
 
@@ -602,6 +602,7 @@ const [videoEffect, setVideoEffect] =
 
   // geração em massa em andamento: pausa o histórico (desfazer) e o salvamento automático
   const massaAtivaRef = useRef(false)
+  const massaGerandoRef = useRef(false)   // só durante a geração: pausa o salvamento automático
   const carregandoModeloRef = useRef(false)
   const pararMassaRef = useRef(false)
   const [massaAberta, setMassaAberta] = useState(false)
@@ -893,7 +894,7 @@ const [videoEffect, setVideoEffect] =
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (massaAtivaRef.current) return
+      if (massaGerandoRef.current) return
       const zonesToSave = {}
 
       for (const [key, zone] of Object.entries(artZones)) {
@@ -1143,12 +1144,16 @@ const [videoEffect, setVideoEffect] =
     ==========================================================
     GERAR EM MASSA: várias artes × vários modelos, num ZIP
 
-    Para cada par {arte, modelo}: troca o modelo, coloca a arte em
-    todas as áreas de impressão dele, espera o modelo carregar e tira
-    a imagem com as mesmas opções do "Salvar PNG" (formato, fundo,
-    escala e recorte). Segue o plano da conta: podeLote antes;
-    em cada imagem, limite de downloads, nível do modelo e marca d'água.
-    No fim, volta o modelo e a arte que estavam na tela.
+    1) Na janela, escolhe modelos, artes e o modo (completo/aleatório).
+    2) "Modo em massa": o editor fica livre para ajustar a cena (fundo,
+       cores, cenário, posição da câmera, formato) olhando cada modelo
+       com uma das artes. A posição da câmera vale para todos os modelos
+       ou é guardada por modelo (chave "mesma posição").
+    3) Gerar: para cada par {arte, modelo} troca o modelo, aplica a arte em
+       todas as áreas de impressão, espera carregar, põe a câmera na
+       posição escolhida e tira a imagem com as opções do "Salvar PNG".
+       Segue o plano: podeLote antes; saida() em cada imagem.
+    Ao concluir, volta o modelo e a arte que estavam antes do modo.
     ==========================================================
   */
   const quadro = () => new Promise((r) => requestAnimationFrame(() => r()))
@@ -1170,18 +1175,105 @@ const [videoEffect, setVideoEffect] =
     await espera(150)
   }
 
-  const gerarMassa = async ({ pares, formato, completo }) => {
-    if (!pares.length || massaProgresso) return
+  const [massaCfg, setMassaCfg] = useState(null)          // { artes, modelos, modo } no modo em massa
+  const [massaPos, setMassaPos] = useState({ m: 0, a: 0 }) // modelo e arte mostrados
+  const [mesmaPosicao, setMesmaPosicao] = useState(true)
+  const massaAntesRef = useRef(null)
+  const vistasRef = useRef(new Map())     // modelId -> posição da câmera
+  const ultimaVistaRef = useRef(null)
+  const navegandoRef = useRef(0)
+
+  const colocarArte = (modelo, arte) => {
+    setArtZones((zones) => {
+      const next = { ...zones }
+      for (const z of modelo.printZones) {
+        next[z.key] = {
+          ...(zones[z.key] || { widthMM: 210, heightMM: 92, offsetXMM: 0, offsetYMM: 0, mugRealHeightMM: 95 }),
+          image: arte.img,
+          fileName: arte.fileName,
+        }
+      }
+      return next
+    })
+  }
+
+  // guarda a posição da câmera do modelo que está na tela
+  const guardarVista = () => {
+    const v = apiRef.current?.getView?.()
+    if (!v) return
+    vistasRef.current.set(latest.current.modelId, v)
+    ultimaVistaRef.current = v
+  }
+
+  const vistaDe = (id) => (mesmaPosicao ? ultimaVistaRef.current : vistasRef.current.get(id)) || null
+
+  const aplicarVista = async (id) => {
+    const v = vistaDe(id)
+    if (!v) return
+    apiRef.current?.setView?.(v)
+    await quadro(); await quadro()
+  }
+
+  const mostrarMassa = async (cfg, m, a, { guardar = true } = {}) => {
+    if (guardar) guardarVista()
+    const id = cfg.modelos[m]
+    const mudouModelo = id !== latest.current.modelId
+    setMassaPos({ m, a })
+    setModelId(id)
+    colocarArte(getModel(id), cfg.artes[a])
+    if (!mudouModelo) return
+    const vez = ++navegandoRef.current
+    await esperarCena()
+    if (vez === navegandoRef.current) await aplicarVista(id)
+  }
+
+  const entrarMassa = ({ artes, modelos, modo }) => {
+    setMassaAberta(false)
+    if (!massaCfg) {
+      flushHistory()
+      massaAtivaRef.current = true
+      massaAntesRef.current = { modelId: latest.current.modelId, artZones: latest.current.artZones }
+      vistasRef.current = new Map()
+      ultimaVistaRef.current = apiRef.current?.getView?.() || null
+    }
+    const cfg = { artes, modelos, modo }
+    setMassaCfg(cfg)
+    // começa no modelo que já está na tela, se ele estiver na lista
+    const m = Math.max(0, modelos.indexOf(latest.current.modelId))
+    const a = Math.min(massaPos.a, artes.length - 1)
+    mostrarMassa(cfg, m, Math.max(0, a), { guardar: false })
+  }
+
+  const sairMassa = () => {
+    const antes = massaAntesRef.current
+    navegandoRef.current++
+    setMassaCfg(null)
+    setMassaPos({ m: 0, a: 0 })
+    if (antes) {
+      setArtZones(antes.artZones)
+      setModelId(antes.modelId)
+    }
+    massaAntesRef.current = null
+    setTimeout(() => { massaAtivaRef.current = false }, 600)
+  }
+
+  const gerarMassa = async () => {
+    const cfg = massaCfg
+    if (!cfg || massaProgresso) return
+    const completo = !(cfg.modelos.length > 1 && cfg.modo === 'aleatorio')
+    const pares = montarPares(cfg.artes, cfg.modelos, cfg.modo)
+    if (!pares.length) return
     const C = conta()
     if (C && !(await C.podeLote(pares.length))) return
 
-    setMassaAberta(false)
-    flushHistory()
-    massaAtivaRef.current = true
+    guardarVista()
+    navegandoRef.current++
+    massaGerandoRef.current = true
     pararMassaRef.current = false
-    const antes = { modelId: latest.current.modelId, artZones: latest.current.artZones }
+    const voltar = { ...massaPos }
 
-    const fmtArquivo = formato === 'jpeg' ? 'jpg' : 'png'
+    const formato = imageFormat
+    const fmtArquivo = formato === 'jpeg' ? 'jpg' : formato
     const format = activeFormat.width ? activeFormat : null
     const transparente = transparentBg && formato !== 'jpeg'
     const backgroundOptions = transparente ? null : buildBackgroundOptions()
@@ -1200,19 +1292,10 @@ const [videoEffect, setVideoEffect] =
         setMassaProgresso({ feitos: i, total: pares.length, texto: `${arte.nome} · ${modelo.name}` })
 
         setModelId(id)
-        setArtZones((zones) => {
-          const next = { ...zones }
-          for (const z of modelo.printZones) {
-            next[z.key] = {
-              ...(zones[z.key] || { widthMM: 210, heightMM: 92, offsetXMM: 0, offsetYMM: 0, mugRealHeightMM: 95 }),
-              image: arte.img,
-              fileName: arte.fileName,
-            }
-          }
-          return next
-        })
+        colocarArte(modelo, arte)
 
         await esperarCena()
+        await aplicarVista(id)
         if (!apiRef.current) continue
 
         let blob
@@ -1258,11 +1341,10 @@ const [videoEffect, setVideoEffect] =
         }
       }
     } finally {
-      setArtZones(antes.artZones)
-      setModelId(antes.modelId)
       setMassaProgresso(null)
-      // libera o histórico e o salvamento só depois de a tela voltar ao que era
-      setTimeout(() => { massaAtivaRef.current = false }, 600)
+      massaGerandoRef.current = false
+      // volta para o modelo/arte que estava sendo ajustado
+      mostrarMassa(cfg, voltar.m, voltar.a, { guardar: false })
     }
   }
 
@@ -1485,6 +1567,7 @@ const [videoEffect, setVideoEffect] =
     handleRecord,
     onAbrirMassa: () => setMassaAberta(true),
     gerandoMassa: Boolean(massaProgresso),
+    emMassa: Boolean(massaCfg),
     recordProgress,
     exportError,
   }
@@ -1564,11 +1647,50 @@ const [videoEffect, setVideoEffect] =
       <MassaModal
         aberto={massaAberta}
         onFechar={() => setMassaAberta(false)}
-        onGerar={gerarMassa}
+        onContinuar={entrarMassa}
         modeloAtual={modelId}
-        arteAtual={arteAtualMassa}
-        formatoInicial={imageFormat}
+        arteAtual={massaCfg ? null : arteAtualMassa}
+        emAjuste={Boolean(massaCfg)}
       />
+      {massaCfg && !massaProgresso && (() => {
+        const { artes, modelos, modo } = massaCfg
+        const S = modelos.length
+        const A = artes.length
+        const aqui = modelos.indexOf(modelId)
+        const total = S > 1 && modo === 'aleatorio' ? A : A * S
+        const ext = imageFormat === 'jpeg' ? 'JPG' : imageFormat.toUpperCase()
+        const irModelo = (d) => mostrarMassa(massaCfg, ((aqui < 0 ? massaPos.m : aqui) + d + S) % S, massaPos.a)
+        const irArte = (d) => mostrarMassa(massaCfg, aqui < 0 ? massaPos.m : aqui, (massaPos.a + d + A) % A)
+        return (
+          <div className="massa3d-barra" role="region" aria-label="Gerar em massa" title="Fundo, cores, cenário, formato e posição do modelo que estiverem na tela valem para todas as imagens do ZIP.">
+            <div className="massa3d-barra-info">
+              <strong>Modo em massa</strong>
+              <small>Ajuste a cena e a posição: vale para todo o ZIP.</small>
+            </div>
+            <div className="massa3d-nav" aria-label="Modelo mostrado">
+              <button type="button" onClick={() => irModelo(-1)} disabled={S < 2} aria-label="Modelo anterior">‹</button>
+              <span><small>Modelo {aqui < 0 ? '—' : aqui + 1}/{S}</small><b>{aqui < 0 ? 'fora da lista' : getModel(modelId).shortName || getModel(modelId).name}</b></span>
+              <button type="button" onClick={() => irModelo(1)} disabled={S < 2} aria-label="Próximo modelo">›</button>
+            </div>
+            <div className="massa3d-nav" aria-label="Arte mostrada">
+              <button type="button" onClick={() => irArte(-1)} disabled={A < 2} aria-label="Arte anterior">‹</button>
+              <span><small>Arte {massaPos.a + 1}/{A}</small><b>{artes[massaPos.a]?.nome}</b></span>
+              <button type="button" onClick={() => irArte(1)} disabled={A < 2} aria-label="Próxima arte">›</button>
+            </div>
+            {S > 1 && (
+              <label className="massa3d-mesma" title="Desligado: cada modelo usa a posição em que você o deixou">
+                <input type="checkbox" checked={mesmaPosicao} onChange={(e) => { guardarVista(); setMesmaPosicao(e.target.checked) }} />
+                <span>Mesma posição em todos os modelos</span>
+              </label>
+            )}
+            <div className="massa3d-barra-acoes">
+              <button type="button" className="btn" onClick={() => setMassaAberta(true)}>Editar lista</button>
+              <button type="button" className="btn" onClick={sairMassa}>Sair</button>
+              <button type="button" className="btn btn-primary" onClick={gerarMassa}>Gerar ZIP · {total} {ext}</button>
+            </div>
+          </div>
+        )
+      })()}
       {massaProgresso && (
         <div className="massa3d-prog" role="status" aria-live="polite">
           <div className="massa3d-prog-card">

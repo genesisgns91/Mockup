@@ -12,9 +12,9 @@ import { isImageFile, prepareImage } from '../utils/imageFiles.js'
   Aleatório: um mockup por arte; os modelos se alternam por sorteio,
   sem repetir até usar todos.
 
-  Este componente só monta a lista de pares {arte, modelo}. Quem gera
-  as imagens é o App (onGerar), com a mesma câmera, fundo e formato
-  da exportação normal, e seguindo o plano da conta.
+  Este componente só escolhe modelos, artes e modo. O App entra no
+  "modo em massa" (onContinuar), onde a cena é ajustada, e gera as
+  imagens seguindo o plano da conta.
   ==========================================================
 */
 
@@ -54,7 +54,7 @@ export function montarPares(artes, modelos, modo) {
   return pares
 }
 
-export default function MassaModal({ aberto, onFechar, onGerar, modeloAtual, arteAtual, formatoInicial }) {
+export default function MassaModal({ aberto, onFechar, onContinuar, modeloAtual, arteAtual, emAjuste = false }) {
   useConta() // redesenha quando o plano muda (cadeados)
 
   const grupos = useMemo(() => getModelsByGroup(), [])
@@ -63,7 +63,6 @@ export default function MassaModal({ aberto, onFechar, onGerar, modeloAtual, art
   const [sel, setSel] = useState(() => new Set())
   const [artes, setArtes] = useState([])
   const [modo, setModo] = useState('completo')
-  const [formato, setFormato] = useState(formatoInicial === 'jpeg' ? 'jpeg' : 'png')
   const [lendo, setLendo] = useState(false)
   const [aviso, setAviso] = useState('')
 
@@ -134,7 +133,7 @@ export default function MassaModal({ aberto, onFechar, onGerar, modeloAtual, art
 
   const gerar = () => {
     if (!total || total > MAX_IMAGENS) return
-    onGerar({ pares: montarPares(artes, modelosSel, modo), formato, completo: !(S > 1 && modo === 'aleatorio') })
+    onContinuar({ artes, modelos: modelosSel, modo })
   }
 
   const resumo = !S || !A
@@ -150,7 +149,7 @@ export default function MassaModal({ aberto, onFechar, onGerar, modeloAtual, art
         <header className="massa3d-top">
           <div>
             <h2 id="massa3dTitulo">Gerar mockups em massa</h2>
-            <p>Escolha os modelos, envie as artes e baixe tudo de uma vez num ZIP. Usa o fundo, a câmera e o formato que estão configurados agora.</p>
+            <p>Escolha os modelos e as artes. No próximo passo você ajusta a cena (posição, fundo, cores, formato) vendo cada modelo, e baixa tudo num ZIP.</p>
           </div>
           <button type="button" className="modal-close" onClick={onFechar} aria-label="Fechar">✕</button>
         </header>
@@ -221,12 +220,7 @@ export default function MassaModal({ aberto, onFechar, onGerar, modeloAtual, art
 
         <footer className="massa3d-rodape">
           <span className="massa3d-resumo">{aviso ? <span className="massa3d-aviso">{aviso}</span> : resumo}</span>
-          <div className="massa3d-fmt" role="radiogroup" aria-label="Formato">
-            {[['png', 'PNG'], ['jpeg', 'JPG']].map(([v, t]) => (
-              <button key={v} type="button" role="radio" aria-checked={formato === v} className={formato === v ? 'on' : ''} onClick={() => setFormato(v)}>{t}</button>
-            ))}
-          </div>
-          <button type="button" className="btn btn-primary massa3d-gerar" onClick={gerar} disabled={!total || total > MAX_IMAGENS}>Gerar e baixar ZIP</button>
+          <button type="button" className="btn btn-primary massa3d-gerar" onClick={gerar} disabled={!total || total > MAX_IMAGENS}>{emAjuste ? 'Atualizar lista' : 'Continuar: ajustar a cena →'}</button>
         </footer>
       </div>
     </div>,

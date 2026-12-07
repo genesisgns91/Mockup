@@ -1001,6 +1001,31 @@ const recorder =
             1000
         )
       },
+
+      /*
+        Posição da câmera em relação ao enquadramento padrão do modelo:
+        ângulos (azimute/elevação) e distância proporcional. Assim a mesma
+        "pose" serve para modelos de tamanhos diferentes (geração em massa).
+      */
+      getView: () => {
+        if (!controls) return null
+        const padrao = controls.minDistance / 0.45
+        const off = camera.position.clone().sub(controls.target)
+        const sph = new THREE.Spherical().setFromVector3(off)
+        return { theta: sph.theta, phi: sph.phi, ratio: padrao ? sph.radius / padrao : 1 }
+      },
+
+      setView: (view) => {
+        if (!controls || !view) return
+        const padrao = controls.minDistance / 0.45
+        const raio = Math.min(controls.maxDistance, Math.max(controls.minDistance, padrao * (view.ratio || 1)))
+        const phi = Math.min(controls.maxPolarAngle, Math.max(controls.minPolarAngle, view.phi))
+        const off = new THREE.Vector3().setFromSpherical(new THREE.Spherical(raio, phi, view.theta))
+        camera.position.copy(controls.target).add(off)
+        camera.lookAt(controls.target)
+        camera.updateProjectionMatrix()
+        controls.update()
+      },
     })
   }, [
     registerApi,

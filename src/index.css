@@ -11185,13 +11185,6 @@ select:focus-visible {
 }
 .massa3d-resumo { flex: 1; min-width: 180px; font-size: 0.86rem; color: var(--text-muted); }
 .massa3d-aviso { color: var(--danger); font-weight: 600; }
-.massa3d-fmt { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-full); padding: 3px; background: var(--surface); }
-.massa3d-fmt button {
-  border: 0; background: none; padding: 6px 14px; border-radius: var(--radius-full);
-  font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); cursor: pointer;
-}
-.massa3d-fmt button.on { background: var(--primary); color: #fff; }
-
 /* progresso: fica por cima, mas deixa ver a cena trocando por trás */
 .massa3d-prog {
   position: fixed; inset: 0; z-index: 130;
@@ -11209,6 +11202,52 @@ select:focus-visible {
 .massa3d-prog-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--violet)); transition: width .3s; }
 .massa3d-prog-n { font-size: 0.8rem; color: var(--text-muted); }
 .massa3d-prog-card .btn { justify-self: end; }
+
+/* barra do modo em massa: o editor continua livre para ajustar a cena */
+.massa3d-barra {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 90;
+  width: min(1100px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 12px 10px 16px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; box-shadow: var(--shadow-lg);
+  border-top: 3px solid var(--primary);
+}
+.massa3d-barra-info { display: grid; gap: 2px; flex: 1 1 150px; max-width: 220px; min-width: 0; }
+.massa3d-barra-info strong { font-family: var(--font-display); font-size: 1rem; }
+.massa3d-barra-info small { color: var(--text-muted); font-size: 0.76rem; line-height: 1.3; }
+.massa3d-nav { display: flex; align-items: center; gap: 4px; }
+.massa3d-nav span { display: grid; min-width: 96px; max-width: 150px; text-align: center; }
+.massa3d-nav small { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.massa3d-nav b { font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.massa3d-nav button {
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.massa3d-nav button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.massa3d-nav button:disabled { opacity: .4; cursor: default; }
+.massa3d-mesma { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; cursor: pointer; max-width: 170px; line-height: 1.25; }
+.massa3d-mesma input { accent-color: var(--primary); width: 16px; height: 16px; flex: none; }
+.massa3d-barra-acoes { display: flex; gap: 6px; margin-left: auto; }
+.massa3d-barra-acoes .btn { white-space: nowrap; }
+/* computador: fica sobre a área da cena, sem cobrir o painel da esquerda */
+@media (min-width: 1100px) {
+  .app .massa3d-barra, .massa3d-barra { left: auto; right: 16px; transform: none; width: min(1040px, calc(100vw - 392px)); }
+}
+
+@media (max-width: 760px) {
+  .massa3d-barra {
+    top: calc(8px + env(safe-area-inset-top, 0px)); bottom: auto;
+    width: calc(100vw - 16px); gap: 8px; padding: 8px 10px; z-index: 95;
+    border-top: 1px solid var(--border); border-bottom: 3px solid var(--primary);
+  }
+  .massa3d-barra-info { display: none; }
+  .massa3d-nav { flex: 1 1 45%; justify-content: space-between; }
+  .massa3d-nav span { min-width: 0; flex: 1; }
+  .massa3d-mesma { max-width: none; flex-basis: 100%; }
+  .massa3d-barra-acoes { flex-basis: 100%; }
+  .massa3d-barra-acoes .btn-primary { flex: 1; }
+}
 
 @media (max-width: 760px) {
   .massa3d { padding: 0; align-items: flex-end; }

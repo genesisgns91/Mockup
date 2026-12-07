@@ -58,6 +58,7 @@ export default function ExportPanel({
   hideHeading = false,
   onAbrirMassa = null,
   gerandoMassa = false,
+  emMassa = false,
 }) {
   return (
     <>
@@ -448,7 +449,7 @@ export default function ExportPanel({
                 >
                   <span className="button-symbol">▦</span>
                   <span>
-                    <strong>{gerandoMassa ? 'Gerando...' : 'Gerar em massa'}</strong>
+                    <strong>{gerandoMassa ? 'Gerando...' : emMassa ? 'Lista da geração em massa' : 'Gerar em massa'}</strong>
                     <small>Várias artes × vários modelos (ZIP)</small>
                   </span>
                 </button>
