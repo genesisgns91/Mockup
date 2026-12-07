@@ -56,6 +56,8 @@ export default function ExportPanel({
   imageScale = 1,
   setImageScale = () => {},
   hideHeading = false,
+  onAbrirMassa = null,
+  gerandoMassa = false,
 }) {
   return (
     <>
@@ -435,6 +437,22 @@ export default function ExportPanel({
                 </span>
 
               </button>
+
+
+              {onAbrirMassa && (
+                <button
+                  type="button"
+                  className="btn btn-secondary export-button"
+                  onClick={onAbrirMassa}
+                  disabled={gerandoMassa || isRecording || isExportingImage}
+                >
+                  <span className="button-symbol">▦</span>
+                  <span>
+                    <strong>{gerandoMassa ? 'Gerando...' : 'Gerar em massa'}</strong>
+                    <small>Várias artes × vários modelos (ZIP)</small>
+                  </span>
+                </button>
+              )}
 
 
             </div>

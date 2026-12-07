@@ -26,7 +26,7 @@ function shallowEqual(a, b) {
   return keys.every((k) => a[k] === b[k])
 }
 
-export function useHistory(snapshot, restore) {
+export function useHistory(snapshot, restore, pausadoRef = null) {
   const state = useRef({
     past: [],
     future: [],
@@ -81,6 +81,9 @@ export function useHistory(snapshot, restore) {
 
     if (shallowEqual(snapshot, s.last)) return undefined
 
+    // pausado (ex.: gerando mockups em massa): as trocas temporárias não viram passos do histórico
+    if (pausadoRef?.current) return undefined
+
     if (Date.now() - s.start < WARMUP_MS) {
       s.last = snapshot
       return undefined
@@ -132,5 +135,5 @@ export function useHistory(snapshot, restore) {
     sync()
   }, [flush, sync])
 
-  return { undo, redo, canUndo: flags.undo, canRedo: flags.redo }
+  return { undo, redo, flush, canUndo: flags.undo, canRedo: flags.redo }
 }

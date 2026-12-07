@@ -498,6 +498,7 @@ function BackgroundEditOverlay({
 */
 export default function Viewport({
   viewportRef,
+  onModelLoading,
   className = 'viewport-area',
   helpText = null,
   showHelp = true,
@@ -547,6 +548,9 @@ export default function Viewport({
   }, [setStage])
 
   const handleLoadingChange = useCallback((value) => setModelLoading(value), [])
+
+  // avisa o App quando um modelo está carregando (a geração em massa espera terminar antes de cada imagem)
+  useEffect(() => { onModelLoading?.(modelLoading) }, [modelLoading, onModelLoading])
   const handleContextLost = useCallback(() => setContextLost(true), [])
   const handleContextRestored = useCallback(() => setContextLost(false), [])
 

@@ -35,7 +35,9 @@ import {
 import { Icon } from './components/Icons.jsx'
 
 import { ALMATIE_URL } from './config/links.js'
-import { autorizar, exigeMarca, marcarImagem, modeloNivel } from './conta/conta.js'
+import { autorizar, conta, exigeMarca, marcarImagem, modeloNivel } from './conta/conta.js'
+import MassaModal from './components/MassaModal.jsx'
+import { buildZip, slug } from './utils/zip.js'
 
 
 function downloadBlob(blob, filename) {
@@ -598,6 +600,14 @@ const [videoEffect, setVideoEffect] =
 
   const apiRef = useRef(null)
 
+  // geração em massa em andamento: pausa o histórico (desfazer) e o salvamento automático
+  const massaAtivaRef = useRef(false)
+  const carregandoModeloRef = useRef(false)
+  const pararMassaRef = useRef(false)
+  const [massaAberta, setMassaAberta] = useState(false)
+  const [massaProgresso, setMassaProgresso] = useState(null)   // { feitos, total, texto } enquanto gera
+  const aoCarregarModelo = useCallback((v) => { carregandoModeloRef.current = v }, [])
+
   const spinTargetRef =
     useRef(null)
 
@@ -883,6 +893,7 @@ const [videoEffect, setVideoEffect] =
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      if (massaAtivaRef.current) return
       const zonesToSave = {}
 
       for (const [key, zone] of Object.entries(artZones)) {
@@ -988,7 +999,7 @@ const [videoEffect, setVideoEffect] =
     setMugShine(snap.mugShine)
   }, [])
 
-  const { undo, redo, canUndo, canRedo } = useHistory(snapshot, restoreSnapshot)
+  const { undo, redo, flush: flushHistory, canUndo, canRedo } = useHistory(snapshot, restoreSnapshot, massaAtivaRef)
 
   useEffect(() => {
     const onKey = (e) => {
@@ -1126,6 +1137,140 @@ const [videoEffect, setVideoEffect] =
       }
     })
   }
+
+
+  /*
+    ==========================================================
+    GERAR EM MASSA: várias artes × vários modelos, num ZIP
+
+    Para cada par {arte, modelo}: troca o modelo, coloca a arte em
+    todas as áreas de impressão dele, espera o modelo carregar e tira
+    a imagem com as mesmas opções do "Salvar PNG" (formato, fundo,
+    escala e recorte). Segue o plano da conta: podeLote antes;
+    em cada imagem, limite de downloads, nível do modelo e marca d'água.
+    No fim, volta o modelo e a arte que estavam na tela.
+    ==========================================================
+  */
+  const quadro = () => new Promise((r) => requestAnimationFrame(() => r()))
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+
+  async function esperarCena() {
+    await quadro(); await quadro(); await espera(120)
+    // o modelo precisa ficar "carregado" por um tempo seguido (o carregamento
+    // pode piscar entre etapas); limite de 25 s para não travar
+    const t0 = performance.now()
+    let livreDesde = carregandoModeloRef.current ? 0 : performance.now()
+    while (performance.now() - t0 < 25000) {
+      if (carregandoModeloRef.current) livreDesde = 0
+      else if (!livreDesde) livreDesde = performance.now()
+      if (livreDesde && performance.now() - livreDesde >= 350) break
+      await espera(50)
+    }
+    for (let i = 0; i < 8; i++) await quadro()     // texturas da arte e enquadramento da câmera
+    await espera(150)
+  }
+
+  const gerarMassa = async ({ pares, formato, completo }) => {
+    if (!pares.length || massaProgresso) return
+    const C = conta()
+    if (C && !(await C.podeLote(pares.length))) return
+
+    setMassaAberta(false)
+    flushHistory()
+    massaAtivaRef.current = true
+    pararMassaRef.current = false
+    const antes = { modelId: latest.current.modelId, artZones: latest.current.artZones }
+
+    const fmtArquivo = formato === 'jpeg' ? 'jpg' : 'png'
+    const format = activeFormat.width ? activeFormat : null
+    const transparente = transparentBg && formato !== 'jpeg'
+    const backgroundOptions = transparente ? null : buildBackgroundOptions()
+    const arquivos = []
+    const usados = new Set()
+    const nomeUnico = (n) => { let x = n; let c = 2; while (usados.has(x)) x = n.replace(/(\.[a-z]+)$/, `-${c++}$1`); usados.add(x); return x }
+    const p2 = (n) => String(n).padStart(2, '0')
+    const p3 = (n) => String(n).padStart(3, '0')
+
+    setMassaProgresso({ feitos: 0, total: pares.length, texto: 'Preparando…' })
+
+    try {
+      for (let i = 0; i < pares.length && !pararMassaRef.current; i++) {
+        const { arte, indiceArte, modelId: id } = pares[i]
+        const modelo = getModel(id)
+        setMassaProgresso({ feitos: i, total: pares.length, texto: `${arte.nome} · ${modelo.name}` })
+
+        setModelId(id)
+        setArtZones((zones) => {
+          const next = { ...zones }
+          for (const z of modelo.printZones) {
+            next[z.key] = {
+              ...(zones[z.key] || { widthMM: 210, heightMM: 92, offsetXMM: 0, offsetYMM: 0, mugRealHeightMM: 95 }),
+              image: arte.img,
+              fileName: arte.fileName,
+            }
+          }
+          return next
+        })
+
+        await esperarCena()
+        if (!apiRef.current) continue
+
+        let blob
+        try {
+          const dataUrl = apiRef.current.screenshot({
+            multiplier: 3,
+            transparent: transparente,
+            imageType: formato,
+            scale: imageScale,
+            format,
+            backgroundOptions,
+            cropOffsetXFrac,
+            cropOffsetYFrac,
+          })
+          blob = await (await fetch(dataUrl)).blob()
+        } catch {
+          continue
+        }
+
+        if (C) blob = await C.saida(blob, { nivel: modeloNivel(id), silencioso: true })
+        if (!blob) continue
+
+        const nomeArte = slug(arte.nome) || `arte-${indiceArte + 1}`
+        const nomeModelo = slug(modelo.name) || id
+        arquivos.push({
+          name: nomeUnico(completo ? `${p2(indiceArte + 1)}-${nomeArte}/${nomeModelo}.${fmtArquivo}` : `${p3(i + 1)}-${nomeArte}-${nomeModelo}.${fmtArquivo}`),
+          blob,
+        })
+      }
+
+      if (!pararMassaRef.current) {
+        if (arquivos.length) {
+          setMassaProgresso({ feitos: pares.length, total: pares.length, texto: 'Compactando o ZIP…' })
+          const zip = await buildZip(arquivos)
+          downloadBlob(zip, `almatie-mockups-3d-em-massa-${arquivos.length}.zip`)
+          if (arquivos.length < pares.length) {
+            toast.warning(`${pares.length - arquivos.length} mockup(s) ficaram de fora (modelo bloqueado no plano ou limite de downloads).`, { duration: 6000 })
+          } else {
+            toast.success(`ZIP pronto · ${arquivos.length} mockups`)
+          }
+        } else {
+          toast.error('Nenhum mockup foi gerado (confira o seu plano).')
+        }
+      }
+    } finally {
+      setArtZones(antes.artZones)
+      setModelId(antes.modelId)
+      setMassaProgresso(null)
+      // libera o histórico e o salvamento só depois de a tela voltar ao que era
+      setTimeout(() => { massaAtivaRef.current = false }, 600)
+    }
+  }
+
+  // arte que já está na tela entra na lista da geração em massa
+  const arteAtualMassa = useMemo(() => {
+    const z = Object.values(artZones).find((zone) => zone?.image)
+    return z ? { img: z.image, fileName: z.fileName || 'arte.png', nome: (z.fileName || 'arte').replace(/\.[^.]+$/, '') } : null
+  }, [artZones])
 
 
   const handleRecord = async () => {
@@ -1338,12 +1483,15 @@ const [videoEffect, setVideoEffect] =
     isExportingImage,
     handleScreenshot,
     handleRecord,
+    onAbrirMassa: () => setMassaAberta(true),
+    gerandoMassa: Boolean(massaProgresso),
     recordProgress,
     exportError,
   }
 
   const viewportProps = {
     viewportRef,
+    onModelLoading: aoCarregarModelo,
     artZones,
     background,
     setBackground,
@@ -1411,6 +1559,34 @@ const [videoEffect, setVideoEffect] =
     organiza a apresentação.
     ==========================================================
   */
+  const massaUI = (
+    <>
+      <MassaModal
+        aberto={massaAberta}
+        onFechar={() => setMassaAberta(false)}
+        onGerar={gerarMassa}
+        modeloAtual={modelId}
+        arteAtual={arteAtualMassa}
+        formatoInicial={imageFormat}
+      />
+      {massaProgresso && (
+        <div className="massa3d-prog" role="status" aria-live="polite">
+          <div className="massa3d-prog-card">
+            <strong>Gerando mockups em massa</strong>
+            <span className="massa3d-prog-txt">{massaProgresso.texto}</span>
+            <div className="massa3d-prog-barra">
+              <i style={{ width: `${Math.round((massaProgresso.feitos / Math.max(1, massaProgresso.total)) * 100)}%` }} />
+            </div>
+            <span className="massa3d-prog-n">{massaProgresso.feitos} de {massaProgresso.total}</span>
+            <button type="button" className="btn" onClick={() => { pararMassaRef.current = true }}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+
   if (section === 'sheet') {
     return (
       <SheetStudio
@@ -1442,6 +1618,8 @@ const [videoEffect, setVideoEffect] =
           onClose={handleClosePreview}
           onConfirm={handleConfirmDownload}
         />
+
+        {massaUI}
       </>
     )
   }
@@ -1467,6 +1645,8 @@ const [videoEffect, setVideoEffect] =
           onClose={handleClosePreview}
           onConfirm={handleConfirmDownload}
         />
+
+        {massaUI}
       </>
     )
   }
@@ -1603,6 +1783,8 @@ const [videoEffect, setVideoEffect] =
         onClose={handleClosePreview}
         onConfirm={handleConfirmDownload}
       />
+
+        {massaUI}
 
     </div>
   )
