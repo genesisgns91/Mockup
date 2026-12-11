@@ -1321,7 +1321,7 @@ const [videoEffect, setVideoEffect] =
         const nomeArte = slug(arte.nome) || `arte-${indiceArte + 1}`
         const nomeModelo = slug(modelo.name) || id
         arquivos.push({
-          name: nomeUnico(completo ? `${p2(indiceArte + 1)}-${nomeArte}/${nomeModelo}.${fmtArquivo}` : `${p3(i + 1)}-${nomeArte}-${nomeModelo}.${fmtArquivo}`),
+          name: nomeUnico(completo ? `${p2(indiceArte + 1)}-${nomeArte}-${nomeModelo}.${fmtArquivo}` : `${p3(i + 1)}-${nomeArte}-${nomeModelo}.${fmtArquivo}`),
           blob,
         })
       }

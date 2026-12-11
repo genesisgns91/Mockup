@@ -8,7 +8,7 @@ import { isImageFile, prepareImage } from '../utils/imageFiles.js'
   ==========================================================
   GERAR MOCKUPS EM MASSA (várias artes × vários modelos, num ZIP)
 
-  Completo: cada arte em todos os modelos selecionados (uma pasta por arte).
+  Completo: cada arte em todos os modelos selecionados (todos na mesma pasta).
   Aleatório: um mockup por arte; os modelos se alternam por sorteio,
   sem repetir até usar todos.
 
@@ -207,7 +207,7 @@ export default function MassaModal({ aberto, onFechar, onContinuar, modeloAtual,
               <div className="massa3d-modos">
                 <label className={`massa3d-modo${modo === 'completo' ? ' on' : ''}`}>
                   <input type="radio" name="massa3dModo" checked={modo === 'completo'} onChange={() => setModo('completo')} />
-                  <span><b>Completo</b><small>cada arte em todos os modelos selecionados (uma pasta por arte)</small></span>
+                  <span><b>Completo</b><small>cada arte em todos os modelos selecionados (todos na mesma pasta)</small></span>
                 </label>
                 <label className={`massa3d-modo${modo === 'aleatorio' ? ' on' : ''}`}>
                   <input type="radio" name="massa3dModo" checked={modo === 'aleatorio'} onChange={() => setModo('aleatorio')} />
