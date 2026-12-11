@@ -38,6 +38,7 @@ import { ALMATIE_URL } from './config/links.js'
 import { autorizar, conta, exigeMarca, marcarImagem, modeloNivel } from './conta/conta.js'
 import MassaModal, { montarPares } from './components/MassaModal.jsx'
 import { buildZip, slug } from './utils/zip.js'
+import { espera, quadro } from './utils/segundoPlano.js'
 
 
 function downloadBlob(blob, filename) {
@@ -1156,8 +1157,7 @@ const [videoEffect, setVideoEffect] =
     Ao concluir, volta o modelo e a arte que estavam antes do modo.
     ==========================================================
   */
-  const quadro = () => new Promise((r) => requestAnimationFrame(() => r()))
-  const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+  // quadro() e espera() continuam funcionando com a aba em segundo plano
 
   async function esperarCena() {
     await quadro(); await quadro(); await espera(120)
@@ -1277,6 +1277,7 @@ const [videoEffect, setVideoEffect] =
     const format = activeFormat.width ? activeFormat : null
     const transparente = transparentBg && formato !== 'jpeg'
     const backgroundOptions = transparente ? null : buildBackgroundOptions()
+    const tituloAntes = document.title
     const arquivos = []
     const usados = new Set()
     const nomeUnico = (n) => { let x = n; let c = 2; while (usados.has(x)) x = n.replace(/(\.[a-z]+)$/, `-${c++}$1`); usados.add(x); return x }
@@ -1290,6 +1291,7 @@ const [videoEffect, setVideoEffect] =
         const { arte, indiceArte, modelId: id } = pares[i]
         const modelo = getModel(id)
         setMassaProgresso({ feitos: i, total: pares.length, texto: `${arte.nome} · ${modelo.name}` })
+        document.title = `(${i + 1}/${pares.length}) Gerando mockups… · ${tituloAntes}`
 
         setModelId(id)
         colocarArte(modelo, arte)
@@ -1341,6 +1343,7 @@ const [videoEffect, setVideoEffect] =
         }
       }
     } finally {
+      document.title = tituloAntes
       setMassaProgresso(null)
       massaGerandoRef.current = false
       // volta para o modelo/arte que estava sendo ajustado
